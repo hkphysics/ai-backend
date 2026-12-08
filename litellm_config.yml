@@ -1,0 +1,65 @@
+model_list:
+  - model_name: "openrouter/free"
+    litellm_params:
+      model: "openrouter/openrouter/free"
+      api_key: "os.environ/OPENROUTER_API_KEY"
+      api_base: "https://openrouter.ai/api/v1"
+  - model_name: "openrouter/auto"
+    litellm_params:
+      model: "openrouter/openrouter/auto"
+      api_key: "os.environ/OPENROUTER_API_KEY"
+      api_base: "https://openrouter.ai/api/v1"
+  - model_name: "ollama_chat/*"
+    litellm_params:
+      model: "ollama_chat/*"
+      api_base: "http://ollama:11434"
+  - model_name: "ollama_chat_multi/*"
+    litellm_params:
+      model: "ollama_chat/*"
+      api_base: "http://ollama-multi:11434"
+  - model_name: "ollama_chat_igpu/*"
+    litellm_params:
+      model: "ollama_chat/*"
+      api_base: "http://ollama-igpu:11434"
+  # Strata local inference engine (OpenAI-compatible). Pass a valid model
+  # name (e.g. iq3_s) as the request 'model' to select the size/family that
+  # STRATA_FAMILY/STRATA_MODEL configured in docker-compose.yaml.
+  # NOTE: STRATA_API_KEY must be set (non-empty) in .env for this to work -
+  # it is the same key Strata uses. See .env.example.
+  #- model_name: "strata-qwen"
+  #  litellm_params:
+  #    model: openai/Q2_0
+  #    api_base: "http://strata:8080/v1"
+  #    api_key: "os.environ/STRATA_API_KEY"
+  # Second Strata container with a different model size. See .env STRATA_2_*.
+  #- model_name: "strata-inkling-2-mini"
+  #  litellm_params:
+  #    model: openai/SQ-10
+  #    api_base: "http://strata-2:8080/v1"
+  #    api_key: "os.environ/STRATA_API_KEY"
+  # llama.cpp (CUDA) running Qwen4 via the ggtier/llama-cpp-server image.
+  # Send this model name from open-webui; it is routed to the llama-cpp
+  # service's OpenAI-compatible endpoint. Use the same API_KEY as the
+  # llama-cpp server (LLAMA_CPP_API_KEY in .env) or any shared secret.
+  - model_name: "llama_chat/*"
+    litellm_params:
+      model: "openai/*"
+      api_key:  "your-secure-key-fob!"
+      api_base: "http://llama-cpp:8080/v1"
+  - model_name: "llama_chat_multi/*"
+    litellm_params:
+      model: "openai/*"
+      api_key:  "your-secure-key-fob!"
+      api_base: "http://llama-cpp-vulkan:8080/v1"
+
+litellm_settings:
+  check_provider_endpoint: true
+#  master_key: sk-your-secret-master-key
+  cancel_on_disconnect: true
+  stream_timeout: 1800
+  request_timeout: 6000
+  timeout: 6000
+
+router_settings:
+  timeout: 6000
+
