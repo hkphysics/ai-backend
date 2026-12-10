@@ -43,6 +43,46 @@ services:
               count: all
               capabilities: [gpu, compute, utility]
 
+  ollama-multi:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    init: true
+    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
+    volumes:
+      - ollama:/root/.ollama
+    container_name: ollama-multi
+#    pull_policy: always
+    tty: true
+    restart: unless-stopped
+    runtime: nvidia
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=256000
+      - OLLAMA_SCHED_SPREAD=1
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_VULKAN=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_IGPU_ENABLE=1
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OLLAMA_KEEP_ALIVE=0
+    ports:
+      - 11435:11434
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    depends_on:
+      comfyui:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]
+
   ollama-igpu:
     build:
       context: .
@@ -235,26 +275,14 @@ services:
     ports:
       - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_PORT-11500}:8080"
     restart: unless-stopped
-    environment:
-      # llama.cpp server options (see its /server --help). Qwen4 needs
-      # ggml_bmm / bf16 support and a recent CUDA build.
-      PORT: "8080"
-      HOST: "0.0.0.0"
-      N_CTX: "${LLAMA_CPP_CTX:-32768}"
-      N_BATCH: "512"
-      N_THREADS: "${LLAMA_CPP_THREADS:-}"
-      # OpenAI-compatible auth. Set to any shared secret (litellm sends it).
-      API_KEY: "${LLAMA_CPP_API_KEY:-llamacpp-secret}"
     command:
         --models-dir /models
+        --models-preset /models/models.ini
         --flash-attn on
-        --ctx-size "65535"
-         -ot ".ffn_.*_exps.=CPU"
-        --keep "-1"
-        --cache-type-k q8_0
-        --cache-type-v q8_0
+        --cache-type-k q4_0
+        --cache-type-v q4_0
         --models-max 1
-        --load-mode none
+        --load-mode mmap
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
@@ -280,71 +308,9 @@ services:
       memlock:
         soft: -1
         hard: -1
-    shm_size: 2gb
-
-  llama-cpp-vulkan:
-    # Official llama.cpp image (CUDA build). Built from the llama.cpp repo.
-    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-cpp-vulkan
-    restart: unless-stopped
-
-    # Bind address:port. Use 127.0.0.1 to keep it LAN-only on this host,
-    # or 0.0.0.0 to expose it to the network. litellm always reaches it
-    # via the docker service name below, so the published port is optional.
-    ports:
-      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT-11501}:8080"
-
-    environment:
-      # llama.cpp server options (see its /server --help). Qwen4 needs
-      # ggml_bmm / bf16 support and a recent CUDA build.
-      PORT: "8080"
-      HOST: "0.0.0.0"
-      EMBEDDING: "false"
-      N_CTX: "${LLAMA_CPP_CTX:-32768}"
-      N_BATCH: "512"
-      N_THREADS: "${LLAMA_CPP_THREADS:-}"
-      # OpenAI-compatible auth. Set to any shared secret (litellm sends it).
-      API_KEY: "${LLAMA_CPP_API_KEY:-llamacpp-secret}"
-      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics 
-    command:
-        --models-dir /models
-        --flash-attn on
-        --ctx-size "65535"
-        -ot ".ffn_.*_exps.=CPU"
-        --keep "-1"
-        --cache-type-k q8_0
-        --cache-type-v q8_0
-        --models-max 1
-        --load-mode none
-    runtime: nvidia
-    gpus: all
-    volumes:
-      # Place your .gguf files here. Mount the folder that holds them.
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-      - llama-cpp-cache:/cache
-
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
-
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    shm_size: 2gb
+    depends_on:
+      comfyui:
+        condition: service_healthy
 
 volumes:
   llama-cpp-cache: {}
