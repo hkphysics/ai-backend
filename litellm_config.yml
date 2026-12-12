@@ -13,14 +13,6 @@ model_list:
     litellm_params:
       model: "ollama_chat/*"
       api_base: "http://ollama:11434"
-  - model_name: "ollama_chat_multi/*"
-    litellm_params:
-      model: "ollama_chat/*"
-      api_base: "http://ollama-multi:11434"
-  - model_name: "ollama_chat_igpu/*"
-    litellm_params:
-      model: "ollama_chat/*"
-      api_base: "http://ollama-igpu:11434"
   # Strata local inference engine (OpenAI-compatible). Pass a valid model
   # name (e.g. iq3_s) as the request 'model' to select the size/family that
   # STRATA_FAMILY/STRATA_MODEL configured in docker-compose.yaml.
@@ -49,6 +41,8 @@ model_list:
       chat_template_kwargs:
         enable_thinking: false
     model_info:
+      max_tokens: 200000
+      max_context_length: 200000
       supports_reasoning: true
   - model_name: "llama_chat_multi/*"
     litellm_params:
@@ -58,6 +52,19 @@ model_list:
       chat_template_kwargs:
         enable_thinking: false
     model_info:
+      max_tokens: 65535
+      max_context_length: 65535
+      supports_reasoning: true
+  - model_name: "llama_chat_igpu/*"
+    litellm_params:
+      model: "openai/*"
+      api_key:  "your-secure-key-fob!"
+      api_base: "http://llama-cpp-igpu:8080/v1"
+      chat_template_kwargs:
+        enable_thinking: false
+    model_info:
+      max_tokens: 200000
+      max_context_length: 200000
       supports_reasoning: true
 
 litellm_settings:

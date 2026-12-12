@@ -50,3 +50,82 @@
     depends_on:
       comfyui:
         condition: service_healthy
+  ollama-multi:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    init: true
+    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
+    volumes:
+      - ollama:/root/.ollama
+    container_name: ollama-multi
+#    pull_policy: always
+    tty: true
+    restart: unless-stopped
+    runtime: nvidia
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=256000
+      - OLLAMA_SCHED_SPREAD=1
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_VULKAN=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_IGPU_ENABLE=1
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - NVIDIA_VISIBLE_DEVICES=all
+      - OLLAMA_KEEP_ALIVE=0
+    ports:
+      - 11435:11434
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    depends_on:
+      comfyui:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]
+
+  ollama-igpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    init: true
+    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
+    volumes:
+      - ollama:/root/.ollama
+    container_name: ollama-igpu
+#    pull_policy: always
+    tty: true
+    restart: unless-stopped
+    runtime: nvidia
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=256000
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_VULKAN=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - CUDA_VISIBLE_DEVICES=""
+      - GGML_VK_VISIBLE_DEVICES=0
+      - OLLAMA_IGPU_ENABLE=1
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - NVIDIA_VISIBLE_DEVICES=all
+    ports:
+      - 11436:11434
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    depends_on:
+      comfyui:
+        condition: service_healthy
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]

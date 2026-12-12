@@ -42,47 +42,6 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu, compute, utility]
-
-  ollama-igpu:
-    build:
-      context: .
-      dockerfile: Dockerfile.ollama
-    init: true
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
-    volumes:
-      - ollama:/root/.ollama
-    container_name: ollama-igpu
-#    pull_policy: always
-    tty: true
-    restart: unless-stopped
-    runtime: nvidia
-    environment:
-      - OLLAMA_CONTEXT_LENGTH=256000
-      - OLLAMA_FLASH_ATTENTION=1
-      - OLLAMA_VULKAN=1
-      - OLLAMA_KV_CACHE_TYPE=q8_0
-      - CUDA_VISIBLE_DEVICES=""
-      - GGML_VK_VISIBLE_DEVICES=0
-      - OLLAMA_IGPU_ENABLE=1
-      - NVIDIA_DRIVER_CAPABILITIES=all
-      - NVIDIA_VISIBLE_DEVICES=all
-    ports:
-      - 11436:11434
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    depends_on:
-      comfyui:
-        condition: service_healthy
-
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
-
   open-webui:
     image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-main}
     container_name: open-webui
@@ -117,7 +76,7 @@ services:
 
   comfyui:
 #    image: yanwk/comfyui-boot:rocm7
-    image: yanwk/comfyui-boot:cu130-slim-v2
+    image: yanwk/comfyui-boot:${COMFYUI_TAG-cu130-slim-v2}
     container_name: comfyui
 #    shm_size: '8gb'
     environment:
@@ -146,9 +105,6 @@ services:
               count: all
               capabilities: [gpu]
     restart: always
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8188/"]
       interval: 10s
@@ -311,6 +267,42 @@ services:
       comfyui:
         condition: service_healthy
     runtime: nvidia
+
+  llama-cpp-icpu:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    container_name: llama-cpp-icpu
+    ports:
+      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_ICPU_PORT-11502}:8080"
+    restart: unless-stopped
+    command:
+        --models-dir /models
+        --models-preset /models/models.ini
+        --models-max 1
+        --ctx-size 65000
+    volumes:
+      # Place your .gguf files here. Mount the folder that holds them.
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+      - llama-cpp-cache:/cache
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=none
+      - NVIDIA_DRIVER_CAPABILITIES=none
+      - GGML_VK_VISIBLE_DEVICES=0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    depends_on:
+      comfyui:
+        condition: service_healthy
 volumes:
   llama-cpp-cache: {}
   core-data:
