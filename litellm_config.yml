@@ -46,11 +46,19 @@ model_list:
       model: "openai/*"
       api_key:  "your-secure-key-fob!"
       api_base: "http://llama-cpp:8080/v1"
+      chat_template_kwargs:
+        enable_thinking: false
+    model_info:
+      supports_reasoning: true
   - model_name: "llama_chat_multi/*"
     litellm_params:
       model: "openai/*"
       api_key:  "your-secure-key-fob!"
       api_base: "http://llama-cpp-vulkan:8080/v1"
+      chat_template_kwargs:
+        enable_thinking: false
+    model_info:
+      supports_reasoning: true
 
 litellm_settings:
   check_provider_endpoint: true

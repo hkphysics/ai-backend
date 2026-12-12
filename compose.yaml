@@ -43,46 +43,6 @@ services:
               count: all
               capabilities: [gpu, compute, utility]
 
-  ollama-multi:
-    build:
-      context: .
-      dockerfile: Dockerfile.ollama
-    init: true
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
-    volumes:
-      - ollama:/root/.ollama
-    container_name: ollama-multi
-#    pull_policy: always
-    tty: true
-    restart: unless-stopped
-    runtime: nvidia
-    environment:
-      - OLLAMA_CONTEXT_LENGTH=256000
-      - OLLAMA_SCHED_SPREAD=1
-      - OLLAMA_FLASH_ATTENTION=1
-      - OLLAMA_VULKAN=1
-      - OLLAMA_KV_CACHE_TYPE=q8_0
-      - OLLAMA_IGPU_ENABLE=1
-      - NVIDIA_DRIVER_CAPABILITIES=all
-      - NVIDIA_VISIBLE_DEVICES=all
-      - OLLAMA_KEEP_ALIVE=0
-    ports:
-      - 11435:11434
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    depends_on:
-      comfyui:
-        condition: service_healthy
-
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
-
   ollama-igpu:
     build:
       context: .
@@ -278,11 +238,8 @@ services:
     command:
         --models-dir /models
         --models-preset /models/models.ini
-        --flash-attn on
-        --cache-type-k q4_0
-        --cache-type-v q4_0
         --models-max 1
-        --load-mode mmap
+        --ctx-size 200000
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
@@ -312,6 +269,48 @@ services:
       comfyui:
         condition: service_healthy
 
+  llama-cpp-vulkan:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    container_name: llama-cpp-vulkan
+    ports:
+      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT-11501}:8080"
+    restart: unless-stopped
+    command:
+        --models-dir /models
+        --models-preset /models/models.ini
+        --models-max 1
+        --ctx-size 65000
+    volumes:
+      # Place your .gguf files here. Mount the folder that holds them.
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+      - llama-cpp-cache:/cache
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=graphics,compute,utility
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, graphics, utility]
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    depends_on:
+      comfyui:
+        condition: service_healthy
+    runtime: nvidia
 volumes:
   llama-cpp-cache: {}
   core-data:
