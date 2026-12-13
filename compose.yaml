@@ -195,7 +195,8 @@ services:
         --models-dir /models
         --models-preset /models/models.ini
         --models-max 1
-        --ctx-size 200000
+        --batch-size 2048
+        --ubatch-size 1024
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
@@ -232,10 +233,12 @@ services:
       - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT-11501}:8080"
     restart: unless-stopped
     command:
+        --fit on
+        --fit-target 4096,256,256
         --models-dir /models
         --models-preset /models/models.ini
-        --models-max 1
         --ctx-size 65000
+        --models-max 1
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
@@ -268,9 +271,9 @@ services:
         condition: service_healthy
     runtime: nvidia
 
-  llama-cpp-icpu:
+  llama-cpp-igpu:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-cpp-icpu
+    container_name: llama-cpp-igpu
     ports:
       - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_ICPU_PORT-11502}:8080"
     restart: unless-stopped
