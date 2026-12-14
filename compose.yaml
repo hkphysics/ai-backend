@@ -13,12 +13,12 @@ services:
     restart: unless-stopped
     runtime: nvidia
     environment:
-      - OLLAMA_CONTEXT_LENGTH=256000
-      - OLLAMA_MAX_LOADED_MODELS=2
-#      - OLLAMA_SCHED_SPREAD=1
+      - OLLAMA_CONTEXT_LENGTH=131072
+      - OLLAMA_MAX_LOADED_MODELS=3
+      - OLLAMA_SCHED_SPREAD=1
       - OLLAMA_FLASH_ATTENTION=1
       - OLLAMA_GPU_OVERHEAD=0
-      - OLLAMA_KEEP_ALIVE=60s
+      - OLLAMA_KEEP_ALIVE=30m
 #      - OLLAMA_VULKAN=1
       - OLLAMA_KV_CACHE_TYPE=q8_0
 ##      - CUDA_VISIBLE_DEVICES=""
@@ -196,7 +196,6 @@ services:
         --models-preset /models/models.ini
         --models-max 1
         --batch-size 2048
-        --ubatch-size 1024
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
@@ -237,7 +236,7 @@ services:
         --fit-target 4096,256,256
         --models-dir /models
         --models-preset /models/models.ini
-        --ctx-size 65000
+        --ctx-size 131072
         --models-max 1
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
@@ -281,7 +280,7 @@ services:
         --models-dir /models
         --models-preset /models/models.ini
         --models-max 1
-        --ctx-size 65000
+        --ctx-size 131072
     volumes:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
