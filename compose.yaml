@@ -71,7 +71,7 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       POE_API_KEY: ${POE_API_KEY}
       STRATA_API_KEY: ${STRATA_API_KEY}
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-your-secure-key-fob!}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
     command: [ "--config", "/app/config.yml", "--port", "4000" ]
 
   comfyui:
@@ -161,7 +161,7 @@ services:
     volumes:
       - open-terminal-data:/home/user
     environment:
-      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:-sk-your-secure-key-fob!}
+      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
 
   searxng-core:
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
@@ -326,7 +326,9 @@ services:
       PARALLEL: ${PARALLEL:-}                # empty: fit to the card
       VISION: ${VISION:-off}                 # on: the model reads pictures (about 0.9 GB more to download)
       TUNE: ${TUNE:-skip}                    # quick: up to about 20 minutes, once, then kept
-      API_KEY: ${API_KEY:-your-secure-key-fob!}                  # empty: made on the first start; docker exec strata strata launch --show-key
+      API_KEY: ${STRATA_API_KEY:-}                        # empty: made on the first start; docker exec strata strata launch --show-key
+      LOOP: "on"                            # enable loop detection for Qwen4-35B-A3B to prevent tool calling loops
+      STRATA_SET: "idle-unload=30"           # unload the model and free memory after 30 s idle
       # GPUS: "0,1"                          # several cards: which ones
     volumes:
       - strata-data:/data                    # the model, presets, tuning, the key. Survives updates of the image.

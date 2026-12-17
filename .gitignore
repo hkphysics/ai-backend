@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Editor/OS backup and temp files
+*~
+\#*\#
+.\#*
+*.bak
+*.tmp
+*.swp
+
+# Download logs
+wget-log
