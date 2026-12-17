@@ -182,8 +182,11 @@ services:
 
   llama-cpp:
     # Official llama.cpp image (CUDA build). Built from the llama.cpp repo.
+#    build:
+#       context: .
+#       dockerfile: ./Dockerfile.tandem
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
-    container_name: llama-cpp
+    #container_name: llama-cpp
 
     # Bind address:port. Use 127.0.0.1 to keep it LAN-only on this host,
     # or 0.0.0.0 to expose it to the network. litellm always reaches it
@@ -200,7 +203,6 @@ services:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
       - llama-cpp-cache:/cache
-
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 15s
@@ -305,6 +307,44 @@ services:
     depends_on:
       comfyui:
         condition: service_healthy
+  strata:
+    image: ghcr.io/niko1221/strata:latest-cuda13
+#    build:
+#       context: .
+#       dockerfile: ./Dockerfile.src
+#       args:
+#          STRATA_COMMIT: 4f07a6b1821ddb9f367ed113d68341d7761b1ceb
+    container_name: strata
+    restart: unless-stopped
+    ports:
+      - "${STRATA_BIND:-0.0.0.0}:${STRATA_PORT:-11600}:8080"      # 127.0.0.1 = this computer only. 0.0.0.0 = your network: keep the API key then.
+    environment:
+      FAMILY: ${FAMILY:-qwen4-35b-a3b}                    # qwen, qwen36, hy4-flash, inkling-2-mini, unsloth, ...
+      MODEL: ${MODEL:-GSQ-RCO-IQ3_XXS}                      # empty: Strata picks the one it recommends for your card, and says so in the log
+      MODEL_PATH: ${MODEL_PATH:-/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS}            # .gguf, .strata, or .safetensors files you already have, as seen inside the container (mount them below)
+      CONTEXT: ${CONTEXT:-128k}
+      PARALLEL: ${PARALLEL:-}                # empty: fit to the card
+      VISION: ${VISION:-off}                 # on: the model reads pictures (about 0.9 GB more to download)
+      TUNE: ${TUNE:-skip}                    # quick: up to about 20 minutes, once, then kept
+      API_KEY: ${API_KEY:-your-secure-key-fob!}                  # empty: made on the first start; docker exec strata strata launch --show-key
+      # GPUS: "0,1"                          # several cards: which ones
+    volumes:
+      - strata-data:/data                    # the model, presets, tuning, the key. Survives updates of the image.
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+      # - /srv/gguf/IQ3_XXS:/models:ro       # GGUF files you already have (then also set MODEL_PATH: /models)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all                     # or: device_ids: ["0"]
+              capabilities: [gpu]
+    # the short form of the same: gpus: all
+    ulimits:
+      memlock: { soft: -1, hard: -1 }        # the engine pins tens of GB of RAM
+    shm_size: 2gb
+    stop_grace_period: 2m                    # the model drains and unloads on docker stop
+
 volumes:
   llama-cpp-cache: {}
   core-data:

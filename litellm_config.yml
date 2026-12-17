@@ -44,6 +44,17 @@ model_list:
       max_tokens: 200000
       max_context_length: 200000
       supports_reasoning: true
+  - model_name: "strata/*"
+    litellm_params:
+      model: "openai/*"
+      api_key:  "your-secure-key-fob!"
+      api_base: "http://strata:8080/v1"
+      chat_template_kwargs:
+        enable_thinking: false
+    model_info:
+      max_tokens: 200000
+      max_context_length: 200000
+      supports_reasoning: true
   - model_name: "llama_chat_multi/*"
     litellm_params:
       model: "openai/*"
