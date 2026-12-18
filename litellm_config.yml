@@ -1,4 +1,8 @@
+# LiteLLM router — unifies all local backends behind one OpenAI-compatible API.
+# Backends are referenced by Docker service name; keys come from .env.
+
 model_list:
+  # ---- Cloud fallbacks (optional) ----
   - model_name: "openrouter/free"
     litellm_params:
       model: "openrouter/openrouter/free"
@@ -9,30 +13,14 @@ model_list:
       model: "openrouter/openrouter/auto"
       api_key: "os.environ/OPENROUTER_API_KEY"
       api_base: "https://openrouter.ai/api/v1"
+
+  # ---- Local backends ----
   - model_name: "ollama_chat/*"
     litellm_params:
       model: "ollama_chat/*"
       api_base: "http://ollama:11434"
-  # Strata local inference engine (OpenAI-compatible). Pass a valid model
-  # name (e.g. iq3_s) as the request 'model' to select the size/family that
-  # STRATA_FAMILY/STRATA_MODEL configured in docker-compose.yaml.
-  # NOTE: STRATA_API_KEY must be set (non-empty) in .env for this to work -
-  # it is the same key Strata uses. See .env.example.
-  #- model_name: "strata-qwen"
-  #  litellm_params:
-  #    model: openai/Q2_0
-  #    api_base: "http://strata:8080/v1"
-  #    api_key: "os.environ/STRATA_API_KEY"
-  # Second Strata container with a different model size. See .env STRATA_2_*.
-  #- model_name: "strata-inkling-2-mini"
-  #  litellm_params:
-  #    model: openai/SQ-10
-  #    api_base: "http://strata-2:8080/v1"
-  #    api_key: "os.environ/STRATA_API_KEY"
-  # llama.cpp (CUDA) running Qwen4 via the ggtier/llama-cpp-server image.
-  # Send this model name from open-webui; it is routed to the llama-cpp
-  # service's OpenAI-compatible endpoint. Use the same API_KEY as the
-  # llama-cpp server (LLAMA_CPP_API_KEY in .env) or any shared secret.
+
+  # llama.cpp (CUDA) — large MoE models
   - model_name: "llama_chat/*"
     litellm_params:
       model: "openai/*"
@@ -44,19 +32,8 @@ model_list:
       max_tokens: 200000
       max_context_length: 200000
       supports_reasoning: true
-  - model_name: "strata/*"
-    litellm_params:
-      model: "openai/*"
-      api_key: "os.environ/STRATA_API_KEY"
-      api_base: "http://strata:8080/v1"
-      chat_template_kwargs:
-        enable_thinking: false
-      # Prevent tool calling loops by limiting iterations
-      num_retries: 0
-    model_info:
-      max_tokens: 200000
-      max_context_length: 200000
-      supports_reasoning: true
+
+  # llama.cpp (Vulkan, AMD Radeon) — long context
   - model_name: "llama_chat_multi/*"
     litellm_params:
       model: "openai/*"
@@ -68,6 +45,8 @@ model_list:
       max_tokens: 65535
       max_context_length: 65535
       supports_reasoning: true
+
+  # llama.cpp (Vulkan, RX 590) — small models
   - model_name: "llama_chat_igpu/*"
     litellm_params:
       model: "openai/*"
@@ -80,9 +59,22 @@ model_list:
       max_context_length: 200000
       supports_reasoning: true
 
+  # Strata inference engine
+  - model_name: "strata/*"
+    litellm_params:
+      model: "openai/*"
+      api_key: "os.environ/STRATA_API_KEY"
+      api_base: "http://strata:8080/v1"
+      chat_template_kwargs:
+        enable_thinking: false
+      num_retries: 0
+    model_info:
+      max_tokens: 200000
+      max_context_length: 200000
+      supports_reasoning: true
+
 litellm_settings:
   check_provider_endpoint: true
-#  master_key: sk-your-secret-master-key
   cancel_on_disconnect: true
   stream_timeout: 1800
   request_timeout: 6000
@@ -90,4 +82,3 @@ litellm_settings:
 
 router_settings:
   timeout: 6000
-

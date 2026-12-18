@@ -101,5 +101,3 @@ storage. Verify the model is fully loaded (`n_gpu_layers = 99`).
 
 **Port already in use** — change the host port via the env vars above
 (`LLAMA_CPP_PORT`, `OPEN_WEBUI_PORT`, ...).
-
-See `OPTIMIZATION.md` for the tuning history and VRAM allocation strategy.

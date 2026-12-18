@@ -1,91 +1,125 @@
+# ai-backend — single source of truth for all services.
+# See README.md for the service map and .env.example for variables.
+
+# GPU reservations. Services pick one; capabilities vary per workload.
+x-gpu-basic: &gpu-basic
+  driver: nvidia
+  count: all
+  capabilities: [gpu]
+
+x-gpu-compute: &gpu-compute
+  driver: nvidia
+  count: all
+  capabilities: [gpu, compute, utility]
+
+x-gpu-vulkan: &gpu-vulkan
+  driver: nvidia
+  count: all
+  capabilities: [gpu, compute, graphics, utility]
+
+x-llama-cpp-common: &llama-cpp-common
+  restart: unless-stopped
+  volumes:
+    - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+    - llama-cpp-cache:/cache
+  environment:
+    LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+  healthcheck: &healthcheck
+    test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 60s
+  devices:
+    - /dev/dri:/dev/dri
+    - /dev/kfd:/dev/kfd
+  ulimits:
+    memlock: { soft: -1, hard: -1 }
+  depends_on:
+    comfyui:
+      condition: service_healthy
+
 services:
   ollama:
     build:
       context: .
       dockerfile: Dockerfile.ollama
+    image: ollama/ollama:${OLLAMA_DOCKER_TAG:-latest}
     init: true
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
-    volumes:
-      - ollama:/root/.ollama
     container_name: ollama
-#    pull_policy: always
     tty: true
     restart: unless-stopped
     runtime: nvidia
     environment:
-      - OLLAMA_CONTEXT_LENGTH=131072
-      - OLLAMA_MAX_LOADED_MODELS=3
-      - OLLAMA_SCHED_SPREAD=1
-      - OLLAMA_FLASH_ATTENTION=1
-      - OLLAMA_GPU_OVERHEAD=0
-      - OLLAMA_KEEP_ALIVE=30m
-#      - OLLAMA_VULKAN=1
-      - OLLAMA_KV_CACHE_TYPE=q8_0
-##      - CUDA_VISIBLE_DEVICES=""
-#      - OLLAMA_IGPU_ENABLE=1
-#     - GGML_VK_VISIBLE_DEVICES=
-      - NVIDIA_DRIVER_CAPABILITIES=all
-      - NVIDIA_VISIBLE_DEVICES=all
+      OLLAMA_CONTEXT_LENGTH: 131072
+      OLLAMA_MAX_LOADED_MODELS: 3
+      OLLAMA_SCHED_SPREAD: 1
+      OLLAMA_FLASH_ATTENTION: 1
+      OLLAMA_GPU_OVERHEAD: 0
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_KV_CACHE_TYPE: q8_0
+      NVIDIA_DRIVER_CAPABILITIES: all
+      NVIDIA_VISIBLE_DEVICES: all
     ports:
-      - 11434:11434
+      - "11434:11434"
     devices:
       - /dev/dri:/dev/dri
       - /dev/kfd:/dev/kfd
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
     depends_on:
       comfyui:
         condition: service_healthy
-
     deploy:
       resources:
         reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
+          devices: [*gpu-compute]
+
   open-webui:
-    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-main}
+    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG:-main}
     container_name: open-webui
+    restart: unless-stopped
     volumes:
       - open-webui:/app/backend/data
     depends_on:
       - ollama
     ports:
-      - ${OPEN_WEBUI_PORT-3000}:8080
+      - "${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
-      - 'WEBUI_SECRET_KEY='
-      - 'OLLAMA_ORIGINS=http://192.168.x.x'
-      - AIOHTTP_CLIENT_TIMEOUT=3600
+      WEBUI_SECRET_KEY: ""
+      OLLAMA_ORIGINS: "http://192.168.x.x"
+      AIOHTTP_CLIENT_TIMEOUT: 3600
     extra_hosts:
       - host.docker.internal:host-gateway
-    restart: unless-stopped
+
   litellm:
-    extra_hosts:
-      - host.docker.internal:host-gateway
-    restart: unless-stopped
     image: ghcr.io/berriai/litellm:main-stable
+    container_name: litellm
+    restart: unless-stopped
     ports:
       - "4000:4000"
     volumes:
-      - ./litellm_config.yml:/app/config.yml
+      - ./litellm_config.yml:/app/config.yml:ro
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
-      POE_API_KEY: ${POE_API_KEY}
-      STRATA_API_KEY: ${STRATA_API_KEY}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      POE_API_KEY: ${POE_API_KEY:-}
+      STRATA_API_KEY: ${STRATA_API_KEY:-}
       LLAMA_CPP_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
-    command: [ "--config", "/app/config.yml", "--port", "4000" ]
+    command: ["--config", "/app/config.yml", "--port", "4000"]
+    extra_hosts:
+      - host.docker.internal:host-gateway
 
   comfyui:
-#    image: yanwk/comfyui-boot:rocm7
-    image: yanwk/comfyui-boot:${COMFYUI_TAG-cu130-slim-v2}
+    image: yanwk/comfyui-boot:${COMFYUI_TAG:-cu130-slim-v2}
     container_name: comfyui
-#    shm_size: '8gb'
+    restart: always
     environment:
-#      - HSA_OVERRIDE_GFX_VERSION=10.3.0
-#      - TORCH_BLAS_PREFER_HIPBLASLT=0
-#      - HSA_ENABLE_SDMA=0
-#      - CLI_ARGS=--listen 0.0.0.0 --port 8188 --fast --disable-auto-launch  --disable-smart-memory --disable-pinned-memory
-      - CLI_ARGS=--listen 0.0.0.0 --port 8188 --disable-auto-launch --lowvram
+      CLI_ARGS: "--listen 0.0.0.0 --port 8188 --disable-auto-launch --lowvram"
     volumes:
       - ../ComfyUI/.cache:/root/.cache
       - ../ComfyUI/.config:/root/.config
@@ -101,60 +135,14 @@ services:
     deploy:
       resources:
         reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    restart: always
+          devices: [*gpu-basic]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8188/"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 60s
 
-  comfyui-work:
-#    image: yanwk/comfyui-boot:rocm7
-    profiles:
-      - disabled
-    image: yanwk/comfyui-boot:cu130-slim-v2
-    container_name: comfyui-work
-#    shm_size: '8gb'
-    environment:
-#      - HSA_OVERRIDE_GFX_VERSION=10.3.0
-#      - TORCH_BLAS_PREFER_HIPBLASLT=0
-#      - HSA_ENABLE_SDMA=0
-#      - CLI_ARGS=--listen 0.0.0.0 --port 8188 --fast --disable-auto-launch  --disable-smart-memory --disable-pinned-memory
-      - CLI_ARGS=--listen 0.0.0.0 --port 8188 --disable-auto-launch --lowvram
-    volumes:
-      - ../ComfyUI-work/.cache:/root/.cache
-      - ../ComfyUI-work/.config:/root/.config
-      - ../ComfyUI-work/.local:/root/.local
-      - ../ComfyUI/models:/root/ComfyUI/models
-      - ../ComfyUI-work/output:/root/ComfyUI/output
-      - ../ComfyUI-work/input:/root/ComfyUI/input
-      - ../ComfyUI/custom_nodes:/root/ComfyUI/custom_nodes
-      - ../ComfyUI-work/user:/root/ComfyUI/user
-      - ../ComfyUI-work/user-scripts:/root/user-scripts
-    ports:
-      - "8189:8188"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    restart: always
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8189/"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
   open-terminal:
     image: ghcr.io/open-webui/open-terminal
     container_name: open-terminal
@@ -166,198 +154,118 @@ services:
 
   searxng-core:
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
+    container_name: searxng-core
     restart: always
     env_file: ./.env
     volumes:
-      - ./searxng-settings.yml/:/etc/searxng/settings.yml:ro
+      - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
       - core-data:/var/cache/searxng/
     ports:
-      - 8080:8080
- 
+      - "8080:8080"
+
   searxng-valkey:
     image: docker.io/valkey/valkey:9-alpine
-    command: valkey-server --save 30 1 --loglevel warning
+    container_name: searxng-valkey
     restart: always
+    command: valkey-server --save 30 1 --loglevel warning
     volumes:
-      - valkey-data:/data/
+      - valkey-data:/data
 
+  # CUDA llama.cpp server — large MoE models (Qwen4-35B-A3B etc.)
   llama-cpp:
-    # Official llama.cpp image (CUDA build). Built from the llama.cpp repo.
-#    build:
-#       context: .
-#       dockerfile: ./Dockerfile.tandem
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
-    #container_name: llama-cpp
-
-    # Bind address:port. Use 127.0.0.1 to keep it LAN-only on this host,
-    # or 0.0.0.0 to expose it to the network. litellm always reaches it
-    # via the docker service name below, so the published port is optional.
+    container_name: llama-cpp
+    <<: *llama-cpp-common
     ports:
-      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_PORT-11500}:8080"
-    restart: unless-stopped
+      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_PORT:-11500}:8080"
     command:
-        --models-dir /models
-        --models-preset /models/models.ini
-        --models-max 1
-        --batch-size 2048
-    volumes:
-      # Place your .gguf files here. Mount the folder that holds them.
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-      - llama-cpp-cache:/cache
-    environment:
-      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
+      --models-dir /models
+      --models-preset /models/models.ini
+      --models-max 1
+      --batch-size 2048
     deploy:
       resources:
         reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    depends_on:
-      comfyui:
-        condition: service_healthy
+          devices: [*gpu-compute]
+    environment:
+      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
 
+  # Vulkan llama.cpp server — AMD Radeon iGPU, long context
   llama-cpp-vulkan:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
     container_name: llama-cpp-vulkan
+    <<: *llama-cpp-common
     ports:
-      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT-11501}:8080"
-    restart: unless-stopped
+      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT:-11501}:8080"
     command:
-        --fit on
-        --fit-target 4096,256,256
-        --models-dir /models
-        --models-preset /models/models.ini
-        --ctx-size 131072
-        --models-max 1
-    volumes:
-      # Place your .gguf files here. Mount the folder that holds them.
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-      - llama-cpp-cache:/cache
+      --fit on
+      --fit-target 4096,256,256
+      --models-dir /models
+      --models-preset /models/models.ini
+      --ctx-size 131072
+      --models-max 1
     environment:
-      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=graphics,compute,utility
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
+      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: graphics,compute,utility
+    runtime: nvidia
     deploy:
       resources:
         reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, graphics, utility]
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    depends_on:
-      comfyui:
-        condition: service_healthy
-    runtime: nvidia
+          devices: [*gpu-vulkan]
 
+  # Vulkan llama.cpp server — RX 590 iGPU, small models only
   llama-cpp-igpu:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
     container_name: llama-cpp-igpu
+    <<: *llama-cpp-common
     ports:
-      - "${LLAMA_CPP_BIND-127.0.0.1}:${LLAMA_CPP_ICPU_PORT-11502}:8080"
-    restart: unless-stopped
+      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_ICPU_PORT:-11502}:8080"
     command:
-        --models-dir /models
-        --models-preset /models/models.ini
-        --models-max 1
-        --ctx-size 131072
-    volumes:
-      # Place your .gguf files here. Mount the folder that holds them.
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-      - llama-cpp-cache:/cache
+      --models-dir /models
+      --models-preset /models/models.ini
+      --models-max 1
+      --ctx-size 131072
     environment:
-      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
-      - NVIDIA_VISIBLE_DEVICES=none
-      - NVIDIA_DRIVER_CAPABILITIES=none
-      - GGML_VK_VISIBLE_DEVICES=0
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-    depends_on:
-      comfyui:
-        condition: service_healthy
+      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+      NVIDIA_VISIBLE_DEVICES: none
+      NVIDIA_DRIVER_CAPABILITIES: none
+      GGML_VK_VISIBLE_DEVICES: "0"
+
   strata:
     image: ghcr.io/niko1221/strata:${STRATA_VERSION:-latest-cuda13}
-#    build:
-#       context: .
-#       dockerfile: ./Dockerfile.src
-#       args:
-#          STRATA_COMMIT: 4f07a6b1821ddb9f367ed113d68341d7761b1ceb
     container_name: strata
     restart: unless-stopped
     ports:
-      - "${STRATA_BIND:-0.0.0.0}:${STRATA_PORT:-11600}:8080"      # 127.0.0.1 = this computer only. 0.0.0.0 = your network: keep the API key then.
+      - "${STRATA_BIND:-127.0.0.1}:${STRATA_PORT:-11600}:8080"
     environment:
-      FAMILY: ${FAMILY:-qwen4-35b-a3b}                    # qwen, qwen36, hy4-flash, inkling-2-mini, unsloth, ...
-      MODEL: ${MODEL:-GSQ-RCO-IQ3_XXS}                      # empty: Strata picks the one it recommends for your card, and says so in the log
-      MODEL_PATH: ${MODEL_PATH:-/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS}            # .gguf, .strata, or .safetensors files you already have, as seen inside the container (mount them below)
+      FAMILY: ${FAMILY:-qwen4-35b-a3b}
+      MODEL: ${MODEL:-GSQ-RCO-IQ3_XXS}
+      MODEL_PATH: ${MODEL_PATH:-/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS}
       CONTEXT: ${CONTEXT:-128k}
-      PARALLEL: ${PARALLEL:-}                # empty: fit to the card
-      VISION: ${VISION:-off}                 # on: the model reads pictures (about 0.9 GB more to download)
-      TUNE: ${TUNE:-skip}                    # quick: up to about 20 minutes, once, then kept
-      API_KEY: ${STRATA_API_KEY:-}                        # empty: made on the first start; docker exec strata strata launch --show-key
-      LOOP: "on"                            # enable loop detection for Qwen4-35B-A3B to prevent tool calling loops
-      STRATA_SET: "idle-unload=30"           # unload the model and free memory after 30 s idle
-      # GPUS: "0,1"                          # several cards: which ones
+      PARALLEL: ${PARALLEL:-}
+      VISION: ${VISION:-off}
+      TUNE: ${TUNE:-skip}
+      API_KEY: ${STRATA_API_KEY:-}
+      LOOP: "on"
+      STRATA_SET: "idle-unload=30"
     volumes:
-      - strata-data:/data                    # the model, presets, tuning, the key. Survives updates of the image.
+      - strata-data:/data
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-      # - /srv/gguf/IQ3_XXS:/models:ro       # GGUF files you already have (then also set MODEL_PATH: /models)
     deploy:
       resources:
         reservations:
-          devices:
-            - driver: nvidia
-              count: all                     # or: device_ids: ["0"]
-              capabilities: [gpu]
-    # the short form of the same: gpus: all
+          devices: [*gpu-basic]
     ulimits:
-      memlock: { soft: -1, hard: -1 }        # the engine pins tens of GB of RAM
+      memlock: { soft: -1, hard: -1 }
     shm_size: 2gb
-    stop_grace_period: 2m                    # the model drains and unloads on docker stop
+    stop_grace_period: 2m
 
 volumes:
   llama-cpp-cache: {}
-  core-data:
-  valkey-data:
+  core-data: {}
+  valkey-data: {}
   ollama: {}
   open-webui: {}
   strata-data: {}
-  hermes-data:
-  open-terminal-data:
+  open-terminal-data: {}
