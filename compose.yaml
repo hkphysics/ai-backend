@@ -71,6 +71,7 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       POE_API_KEY: ${POE_API_KEY}
       STRATA_API_KEY: ${STRATA_API_KEY}
+      LLAMA_CPP_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
     command: [ "--config", "/app/config.yml", "--port", "4000" ]
 
@@ -203,6 +204,8 @@ services:
       # Place your .gguf files here. Mount the folder that holds them.
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
       - llama-cpp-cache:/cache
+    environment:
+      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 15s
@@ -245,6 +248,7 @@ services:
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
       - llama-cpp-cache:/cache
     environment:
+      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=graphics,compute,utility
     healthcheck:
@@ -288,6 +292,7 @@ services:
       - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
       - llama-cpp-cache:/cache
     environment:
+      - LLAMA_API_KEY=${LLAMA_CPP_API_KEY}
       - NVIDIA_VISIBLE_DEVICES=none
       - NVIDIA_DRIVER_CAPABILITIES=none
       - GGML_VK_VISIBLE_DEVICES=0
@@ -308,7 +313,7 @@ services:
       comfyui:
         condition: service_healthy
   strata:
-    image: ghcr.io/niko1221/strata:latest-cuda13
+    image: ghcr.io/niko1221/strata:${STRATA_VERSION:-latest-cuda13}
 #    build:
 #       context: .
 #       dockerfile: ./Dockerfile.src
