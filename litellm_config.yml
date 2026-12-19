@@ -21,7 +21,7 @@ model_list:
       api_base: "http://ollama:11434"
 
   # llama.cpp (CUDA) — large MoE models
-  - model_name: "llama_chat/*"
+  - model_name: "llama_cpp/*"
     litellm_params:
       model: "openai/*"
       api_key: "os.environ/INTERNAL_API_KEY"
@@ -34,7 +34,7 @@ model_list:
       supports_reasoning: true
 
   # llama.cpp (Vulkan, AMD Radeon) — long context
-  - model_name: "llama_chat_multi/*"
+  - model_name: "llama_cpp_multi/*"
     litellm_params:
       model: "openai/*"
       api_key: "os.environ/INTERNAL_API_KEY"
@@ -47,7 +47,7 @@ model_list:
       supports_reasoning: true
 
   # llama.cpp (Vulkan, RX 590) — small models
-  - model_name: "llama_chat_igpu/*"
+  - model_name: "llama_cpp_igpu/*"
     litellm_params:
       model: "openai/*"
       api_key: "os.environ/INTERNAL_API_KEY"
