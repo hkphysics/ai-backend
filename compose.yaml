@@ -109,9 +109,8 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       POE_API_KEY: ${POE_API_KEY:-}
-      STRATA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      LLAMA_CPP_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       LITELLM_MASTER_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     command: ["--config", "/app/config.yml", "--port", "4000"]
     extra_hosts:
       - host.docker.internal:host-gateway
