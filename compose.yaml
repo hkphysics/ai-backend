@@ -236,7 +236,10 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: none
       GGML_VK_VISIBLE_DEVICES: "0"
 
+  # Strata is behind a profile so it stays off by default.
+  # Start it with: docker compose --profile strata up -d strata
   strata:
+    profiles: [strata]
     image: ghcr.io/niko1221/strata:${STRATA_VERSION:-latest-cuda13}
     container_name: strata
     restart: unless-stopped
