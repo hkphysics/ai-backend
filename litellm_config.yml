@@ -24,7 +24,7 @@ model_list:
   - model_name: "llama_chat/*"
     litellm_params:
       model: "openai/*"
-      api_key: "os.environ/LLAMA_CPP_API_KEY"
+      api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp:8080/v1"
       chat_template_kwargs:
         enable_thinking: false
@@ -37,7 +37,7 @@ model_list:
   - model_name: "llama_chat_multi/*"
     litellm_params:
       model: "openai/*"
-      api_key: "os.environ/LLAMA_CPP_API_KEY"
+      api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp-vulkan:8080/v1"
       chat_template_kwargs:
         enable_thinking: false
@@ -50,7 +50,7 @@ model_list:
   - model_name: "llama_chat_igpu/*"
     litellm_params:
       model: "openai/*"
-      api_key: "os.environ/LLAMA_CPP_API_KEY"
+      api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp-igpu:8080/v1"
       chat_template_kwargs:
         enable_thinking: false
@@ -63,7 +63,7 @@ model_list:
   - model_name: "strata/*"
     litellm_params:
       model: "openai/*"
-      api_key: "os.environ/STRATA_API_KEY"
+      api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://strata:8080/v1"
       chat_template_kwargs:
         enable_thinking: false

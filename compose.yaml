@@ -23,7 +23,7 @@ x-llama-cpp-common: &llama-cpp-common
     - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
     - llama-cpp-cache:/cache
   environment:
-    LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+    LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
   healthcheck: &healthcheck
     test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
     interval: 15s
@@ -78,6 +78,8 @@ services:
       resources:
         reservations:
           devices: [*gpu-compute]
+    volumes:
+      - ollama:/root/.ollama
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG:-main}
@@ -107,9 +109,9 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       POE_API_KEY: ${POE_API_KEY:-}
-      STRATA_API_KEY: ${STRATA_API_KEY:-}
-      LLAMA_CPP_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      STRATA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      LLAMA_CPP_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      LITELLM_MASTER_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     command: ["--config", "/app/config.yml", "--port", "4000"]
     extra_hosts:
       - host.docker.internal:host-gateway
@@ -150,7 +152,7 @@ services:
     volumes:
       - open-terminal-data:/home/user
     environment:
-      OPEN_TERMINAL_API_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      OPEN_TERMINAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
 
   searxng-core:
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
@@ -188,7 +190,8 @@ services:
         reservations:
           devices: [*gpu-compute]
     environment:
-      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      HF_TOKEN: ${HF_TOKEN:-}
 
   # Vulkan llama.cpp server — AMD Radeon iGPU, long context
   llama-cpp-vulkan:
@@ -205,7 +208,8 @@ services:
       --ctx-size 131072
       --models-max 1
     environment:
-      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      HF_TOKEN: ${HF_TOKEN:-}
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: graphics,compute,utility
     runtime: nvidia
@@ -227,7 +231,8 @@ services:
       --models-max 1
       --ctx-size 131072
     environment:
-      LLAMA_API_KEY: ${LLAMA_CPP_API_KEY:?set LLAMA_CPP_API_KEY in .env}
+      HF_TOKEN: ${HF_TOKEN:-}
+      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       NVIDIA_VISIBLE_DEVICES: none
       NVIDIA_DRIVER_CAPABILITIES: none
       GGML_VK_VISIBLE_DEVICES: "0"
@@ -246,7 +251,7 @@ services:
       PARALLEL: ${PARALLEL:-}
       VISION: ${VISION:-off}
       TUNE: ${TUNE:-skip}
-      API_KEY: ${STRATA_API_KEY:-}
+      API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       LOOP: "on"
       STRATA_SET: "idle-unload=30"
     volumes:
@@ -259,7 +264,7 @@ services:
     ulimits:
       memlock: { soft: -1, hard: -1 }
     shm_size: 2gb
-    stop_grace_period: 2m
+
 
 volumes:
   llama-cpp-cache: {}

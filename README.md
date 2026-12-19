@@ -42,16 +42,30 @@ cp .env.example .env   # or edit .env directly
 # 2. Put GGUF models in ./models (see "Models" below)
 
 # 3. Start everything
-docker compose up -d
+npm run up
 
 # 4. Check health
 docker compose ps
-docker compose logs -f --tail=50
+npm run logs
 ```
 
 Open WebUI at `http://localhost:3000`. In **Admin Settings → Connections**, add
 an OpenAI-compatible server pointing at `http://litellm:4000/v1` with your
-`LITELLM_MASTER_KEY` as the API key.
+`INTERNAL_API_KEY` as the API key.
+
+## Commands
+
+The project ships a few npm scripts that wrap common Docker Compose operations:
+
+| Command | Description |
+|---------|-------------|
+| `npm run up` | Start all services in detached mode (`docker compose up -d`) |
+| `npm run down` | Stop and remove all containers (`docker compose down`) |
+| `npm run logs` | Follow live logs for the whole stack (`docker compose logs -f`) |
+| `npm run stratamon` | Open an interactive Strata monitor inside the strata container |
+
+You can always fall back to raw `docker compose` commands if you need finer
+control (e.g. `docker compose restart llama-cpp`, `docker compose ps`).
 
 ## Models
 
@@ -83,9 +97,8 @@ bring one back, move the GGUF into `models/` and add a section to
 
 See `.env.example` for the full list. The important ones:
 
-- `LITELLM_MASTER_KEY` — router auth key; also used by Open WebUI and open-terminal
-- `LLAMA_CPP_API_KEY` — shared secret for the llama.cpp servers
-- `STRATA_API_KEY` — Strata auth (empty = auto-generated on first start)
+- `INTERNAL_API_KEY` — shared secret used by LiteLLM, llama.cpp servers, Strata,
+  Open WebUI, and open-terminal. Set a single strong value.
 - `OPENROUTER_API_KEY`, `POE_API_KEY` — cloud fallbacks routed through LiteLLM
 
 ## Troubleshooting
