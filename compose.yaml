@@ -264,6 +264,21 @@ services:
       memlock: { soft: -1, hard: -1 }
     shm_size: 2gb
 
+  magnitude:
+    image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
+    container_name: magnitude
+    restart: unless-stopped
+    ports:
+      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_PORT:-10100}:10100"
+    environment:
+      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+    volumes:
+      - magnitude-data:/data
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models
+    deploy:
+      resources:
+        reservations:
+          devices: [*gpu-basic]
 
 volumes:
   llama-cpp-cache: {}
@@ -272,4 +287,5 @@ volumes:
   ollama: {}
   open-webui: {}
   strata-data: {}
+  magnitude-data: {}
   open-terminal-data: {}
