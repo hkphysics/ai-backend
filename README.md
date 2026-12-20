@@ -26,6 +26,8 @@ The stack is tuned for three GPU cards:
 | llama-cpp-vulkan | `11501` | Vulkan llama.cpp server (AMD Radeon, long context) |
 | llama-cpp-igpu | `11502` | Vulkan llama.cpp server (RX 590, small models) |
 | strata | `11600` | Strata inference engine |
+| magnitude | `10100` | Magnitude inference engine (CUDA, RTX 3060) |
+| magnitude-vulkan | `10101` | Magnitude inference engine (CUDA + Vulkan, multi-GPU) |
 | comfyui | `8188` | Image generation |
 | searxng-core | `8080` | Meta-search |
 

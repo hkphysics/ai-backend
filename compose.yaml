@@ -277,11 +277,53 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-data:/data
+      - ./magnitude.config.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models
     deploy:
       resources:
         reservations:
           devices: [*gpu-basic]
+
+  # Vulkan Magnitude — all three GPUs: RTX 3060 (CUDA) + RENOIR iGPU + RX 590 (Vulkan).
+  # Needs its own /data volume (two containers on one volume: the second exits) and
+  # its own host port; the NVIDIA reservation includes graphics so the Vulkan ICD
+  # is injected, while /dev/dri + group_add expose the two AMD cards to RADV.
+  # Custom device selection:
+  #   Enumerated GPUs (dedicated VRAM) — pick by number, applies immediately:
+  #     docker exec magnitude-vulkan magnitude devices list
+  #     docker exec magnitude-vulkan magnitude devices set 1 2   (or: auto)
+  #   The shared-memory iGPU is NOT enumerated (`devices set` only accepts the
+  #   listed numbers), so pin it by physical device id in the volume's
+  #   /data/.magnitude/config.json -> devices.deviceIds (hand-edit; applies on
+  #   next start). Ids on this host:
+  #     cuda:af9ffecd-e874-dd93-d51b-57da7a1d9636      RTX 3060 (CUDA)
+  #     vulkan:00000000-0400-0000-0000-000000000000    RX 590 (Vulkan)
+  #     vulkan:00000000-0800-0000-0000-000000000000    RENOIR iGPU (Vulkan)
+  #   A later `devices set` rewrites deviceIds and drops the iGPU id — re-add it
+  #   and restart the container to restore all three.
+  #   Verify: docker exec magnitude-vulkan magnitude hardware
+  #   -> "3 of 3 GPUs active (custom)".
+  magnitude-vulkan:
+    image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
+    container_name: magnitude-vulkan
+    restart: unless-stopped
+    ports:
+      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_VULKAN_PORT:-10101}:10100"
+    environment:
+      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+    volumes:
+      - magnitude-vulkan-data:/data
+      - ./magnitude.config.json:/data/.magnitude/config.json
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-995}"
+      - "${VIDEO_GID:-82}"
+    deploy:
+      resources:
+        reservations:
+          devices: [*gpu-vulkan]
 
 volumes:
   llama-cpp-cache: {}
@@ -291,4 +333,5 @@ volumes:
   open-webui: {}
   strata-data: {}
   magnitude-data: {}
+  magnitude-vulkan-data: {}
   open-terminal-data: {}

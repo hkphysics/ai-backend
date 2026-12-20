@@ -1,0 +1,13 @@
+{
+  "modelIdleTimeoutMinutes": 3,
+  "models": {
+  "locations": {},
+  "paths": [
+    "/models"
+  ],
+  "added": {},
+  "hidden": [],
+  "drafters": {},
+  "contexts": {}
+}
+}
