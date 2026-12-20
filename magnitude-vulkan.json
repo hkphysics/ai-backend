@@ -1,0 +1,28 @@
+{
+  "devices": {
+    "mode": "custom",
+    "deviceIds": [
+      "cuda:af9ffecd-e874-dd93-d51b-57da7a1d9636",
+      "vulkan:00000000-0400-0000-0000-000000000000",
+      "vulkan:00000000-0800-0000-0000-000000000000"
+    ]
+  },
+  "modelIdleTimeoutMinutes": 3,
+  "memoryLimits": {
+    "devices": {
+      "uuid:af9ffecde874dd93d51b57da7a1d9636": {
+        "reserveBytes": 3221225472
+      }
+    }
+  },
+  "models": {
+    "locations": {},
+    "paths": [
+      "/models"
+    ],
+    "added": {},
+    "hidden": [],
+    "drafters": {},
+    "contexts": {}
+  }
+}

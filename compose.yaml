@@ -267,6 +267,13 @@ services:
       memlock: { soft: -1, hard: -1 }
     shm_size: 2gb
 
+  volume-init:
+    image: alpine:latest
+    command: chown -R 1000:1000 /data /data-vulkan; chmod a+rwx /data /data-vulkan
+    volumes:
+      - magnitude-data:/data
+      - magnitude-vulkan-data:/data-vulkan
+  
   magnitude:
     image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
     container_name: magnitude
@@ -277,12 +284,16 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-data:/data
-      - ./magnitude.config.json:/data/.magnitude/config.json
+      - ./magnitude.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models
     deploy:
       resources:
         reservations:
           devices: [*gpu-basic]
+    user: "1000:1000"
+    depends_on:
+       volume-init:
+          condition: service_completed_successfully
 
   # Vulkan Magnitude — all three GPUs: RTX 3060 (CUDA) + RENOIR iGPU + RX 590 (Vulkan).
   # Needs its own /data volume (two containers on one volume: the second exits) and
@@ -313,7 +324,7 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-vulkan-data:/data
-      - ./magnitude.config.json:/data/.magnitude/config.json
+      - ./magnitude-vulkan.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
     devices:
       - /dev/dri:/dev/dri
@@ -324,6 +335,10 @@ services:
       resources:
         reservations:
           devices: [*gpu-vulkan]
+    user: "1000:1000"
+    depends_on:
+       volume-init:
+          condition: service_completed_successfully
 
 volumes:
   llama-cpp-cache: {}

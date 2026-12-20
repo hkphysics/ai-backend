@@ -15,6 +15,9 @@ stratamon:
 build:
 	docker compose build
 
+pull:
+	docker compose pull
+
 build.%:
 	docker compose build $*
 
@@ -29,3 +32,6 @@ down.%:
 
 restart.%:
 	docker compose restart $*
+
+pull.%:
+	docker compose pull $*
