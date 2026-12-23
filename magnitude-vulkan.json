@@ -11,7 +11,7 @@
   "memoryLimits": {
     "devices": {
       "uuid:af9ffecde874dd93d51b57da7a1d9636": {
-        "reserveBytes": 3221225472
+        "reserveBytes": 3094967296
       }
     }
   },

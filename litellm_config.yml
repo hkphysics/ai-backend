@@ -14,20 +14,12 @@ model_list:
       api_key: "os.environ/OPENROUTER_API_KEY"
       api_base: "https://openrouter.ai/api/v1"
 
-  # ---- Local backends ----
-  - model_name: "ollama_chat/*"
-    litellm_params:
-      model: "ollama_chat/*"
-      api_base: "http://ollama:11434"
-
   # llama.cpp (CUDA) — large MoE models
   - model_name: "llama_cpp/*"
     litellm_params:
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp:8080/v1"
-      chat_template_kwargs:
-        enable_thinking: false
     model_info:
       max_tokens: 200000
       max_context_length: 200000
@@ -39,21 +31,17 @@ model_list:
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp-vulkan:8080/v1"
-      chat_template_kwargs:
-        enable_thinking: false
     model_info:
       max_tokens: 65535
       max_context_length: 65535
       supports_reasoning: true
 
   # llama.cpp (Vulkan, RX 590) — small models
-  - model_name: "llama_cpp_igpu/*"
+  - model_name: "llama_cpp_amd/*"
     litellm_params:
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
-      api_base: "http://llama-cpp-igpu:8080/v1"
-      chat_template_kwargs:
-        enable_thinking: false
+      api_base: "http://llama-cpp-amd:8080/v1"
     model_info:
       max_tokens: 200000
       max_context_length: 200000
@@ -89,6 +77,16 @@ model_list:
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://magnitude-vulkan:10100/inference/v1"
+    model_info:
+      max_tokens: 200000
+      max_context_length: 200000
+
+  # Magnitude inference engine (IGPU —only IGPU)
+  - model_name: "magnitude_amd/*"
+    litellm_params:
+      model: "hosted_vllm/*"
+      api_key: "os.environ/INTERNAL_API_KEY"
+      api_base: "http://magnitude-amd:10100/inference/v1"
     model_info:
       max_tokens: 200000
       max_context_length: 200000

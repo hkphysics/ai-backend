@@ -40,47 +40,6 @@ x-llama-cpp-common: &llama-cpp-common
       condition: service_healthy
 
 services:
-  ollama:
-    build:
-      context: .
-      dockerfile: Dockerfile.ollama
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG:-latest}
-    init: true
-    container_name: ollama
-    tty: true
-    restart: unless-stopped
-    runtime: nvidia
-    environment:
-      OLLAMA_CONTEXT_LENGTH: 131072
-      OLLAMA_MAX_LOADED_MODELS: 3
-      OLLAMA_SCHED_SPREAD: 1
-      OLLAMA_FLASH_ATTENTION: 1
-      OLLAMA_GPU_OVERHEAD: 0
-      OLLAMA_KEEP_ALIVE: 30m
-      OLLAMA_KV_CACHE_TYPE: q8_0
-      NVIDIA_DRIVER_CAPABILITIES: all
-      NVIDIA_VISIBLE_DEVICES: all
-    ports:
-      - "11434:11434"
-    devices:
-      - /dev/dri:/dev/dri
-      - /dev/kfd:/dev/kfd
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    depends_on:
-      comfyui:
-        condition: service_healthy
-    deploy:
-      resources:
-        reservations:
-          devices: [*gpu-compute]
-    volumes:
-      - ollama:/root/.ollama
-
   open-webui:
     image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG:-main}
     container_name: open-webui
@@ -88,7 +47,7 @@ services:
     volumes:
       - open-webui:/app/backend/data
     depends_on:
-      - ollama
+      - litellm
     ports:
       - "${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
@@ -269,10 +228,11 @@ services:
 
   volume-init:
     image: alpine:latest
-    command: chown -R 1000:1000 /data /data-vulkan; chmod a+rwx /data /data-vulkan
+    command: chown -R 1000:1000 /data /data-vulkan /data-amd; chmod -R a+rwx /data /data-vulkan /data-amd
     volumes:
       - magnitude-data:/data
       - magnitude-vulkan-data:/data-vulkan
+      - magnitude-amd-data:/data-amd
   
   magnitude:
     image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
@@ -315,7 +275,7 @@ services:
   #   Verify: docker exec magnitude-vulkan magnitude hardware
   #   -> "3 of 3 GPUs active (custom)".
   magnitude-vulkan:
-    image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
+    image: magnitudedev/magnitude:${MAGNITUDE_VULKAN_VERSION:-latest}
     container_name: magnitude-vulkan
     restart: unless-stopped
     ports:
@@ -340,6 +300,32 @@ services:
        volume-init:
           condition: service_completed_successfully
 
+  magnitude-amd:
+    image: magnitudedev/magnitude:${MAGNITUDE_AMD_VERSION:-latest}
+    container_name: magnitude-amd
+    restart: unless-stopped
+    ports:
+      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_AMD_PORT:-10102}:10100"
+    environment:
+      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+    volumes:
+      - magnitude-amd-data:/data
+      - ./magnitude-amd.json:/data/.magnitude/config.json
+      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-995}"
+      - "${VIDEO_GID:-82}"
+    deploy:
+      resources:
+        reservations:
+          devices: [*gpu-vulkan]
+    user: "1000:1000"
+    depends_on:
+       volume-init:
+          condition: service_completed_successfully
+
 volumes:
   llama-cpp-cache: {}
   core-data: {}
@@ -349,4 +335,5 @@ volumes:
   strata-data: {}
   magnitude-data: {}
   magnitude-vulkan-data: {}
+  magnitude-amd-data: {}
   open-terminal-data: {}
