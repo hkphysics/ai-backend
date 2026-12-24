@@ -141,8 +141,6 @@ services:
     command:
       --models-dir /models
       --models-preset /models/models.ini
-      --models-max 1
-      --batch-size 2048
     deploy:
       resources:
         reservations:
@@ -160,11 +158,9 @@ services:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT:-11501}:8080"
     command:
       --fit on
-      --fit-target 3192,0,0
+      --fit-target 2892,0,0
       --models-dir /models
       --models-preset /models/models.ini
-      --ctx-size 131072
-      --models-max 1
     environment:
       LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
       HF_TOKEN: ${HF_TOKEN:-}
@@ -186,8 +182,6 @@ services:
     command:
       --models-dir /models
       --models-preset /models/models.ini
-      --models-max 1
-      --ctx-size 131072
     environment:
       HF_TOKEN: ${HF_TOKEN:-}
       LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
