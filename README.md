@@ -90,7 +90,9 @@ bring one back, move the GGUF into `models/` and add a section to
 |------|---------|
 | `compose.yaml` | The single source of truth for all services |
 | `.env` | Secrets and host-specific overrides (never commit) |
-| `litellm_config.yml` | Router model list; backends referenced by service name |
+| `config/litellm_config.yml` | Router model list; backends referenced by service name |
+| `config/searxng-settings.yml` | SearXNG search engine settings |
+| `config/magnitude*.json` | Magnitude GPU/device configs (one per container) |
 | `models/models.ini` | llama.cpp model presets |
 | `Dockerfile.src` | Build Strata from source (CUDA 13) |
 | `Dockerfile.ollama` | Ollama image with Vulkan/NVIDIA ICD support |

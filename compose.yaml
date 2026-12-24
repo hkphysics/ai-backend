@@ -64,7 +64,7 @@ services:
     ports:
       - "4000:4000"
     volumes:
-      - ./litellm_config.yml:/app/config.yml:ro
+      - ./config/litellm_config.yml:/app/config.yml:ro
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       POE_API_KEY: ${POE_API_KEY:-}
@@ -118,7 +118,7 @@ services:
     restart: always
     env_file: ./.env
     volumes:
-      - ./searxng-settings.yml:/etc/searxng/settings.yml:ro
+      - ./config/searxng-settings.yml:/etc/searxng/settings.yml:ro
       - core-data:/var/cache/searxng/
     ports:
       - "8080:8080"
@@ -160,7 +160,7 @@ services:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT:-11501}:8080"
     command:
       --fit on
-      --fit-target 4096,256,256
+      --fit-target 3192,0,0
       --models-dir /models
       --models-preset /models/models.ini
       --ctx-size 131072
@@ -244,7 +244,7 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-data:/data
-      - ./magnitude.json:/data/.magnitude/config.json
+      - ./config/magnitude.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models
     deploy:
       resources:
@@ -284,7 +284,7 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-vulkan-data:/data
-      - ./magnitude-vulkan.json:/data/.magnitude/config.json
+      - ./config/magnitude-vulkan.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
     devices:
       - /dev/dri:/dev/dri
@@ -310,7 +310,7 @@ services:
       MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-amd-data:/data
-      - ./magnitude-amd.json:/data/.magnitude/config.json
+      - ./config/magnitude-amd.json:/data/.magnitude/config.json
       - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
     devices:
       - /dev/dri:/dev/dri
