@@ -20,7 +20,7 @@ x-gpu-vulkan: &gpu-vulkan
 x-llama-cpp-common: &llama-cpp-common
   restart: unless-stopped
   volumes:
-    - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+    - ${LLAMA_CPP_MODEL_DIR:-./models/llama-cpp}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
     - llama-cpp-cache:/cache
   environment:
     LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
@@ -236,7 +236,7 @@ services:
     volumes:
       - magnitude-data:/data
       - ./config/magnitude.json:/data/.magnitude/config.json
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models
+      - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
     deploy:
       resources:
         reservations:
@@ -276,7 +276,7 @@ services:
     volumes:
       - magnitude-vulkan-data:/data
       - ./config/magnitude-vulkan.json:/data/.magnitude/config.json
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
+      - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
     devices:
       - /dev/dri:/dev/dri
     group_add:
@@ -302,7 +302,7 @@ services:
     volumes:
       - magnitude-amd-data:/data
       - ./config/magnitude-amd.json:/data/.magnitude/config.json
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:/models:ro
+      - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
     devices:
       - /dev/dri:/dev/dri
     group_add:
@@ -321,7 +321,6 @@ volumes:
   llama-cpp-cache: {}
   core-data: {}
   valkey-data: {}
-  ollama: {}
   open-webui: {}
   strata-data: {}
   magnitude-data: {}
