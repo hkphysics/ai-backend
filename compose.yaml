@@ -1,6 +1,10 @@
 # ai-backend — single source of truth for all services.
 # See README.md for the service map and .env.example for variables.
 
+# Shared fragments (YAML anchors).
+
+x-api-key: &api-key ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+
 # GPU reservations. Services pick one; capabilities vary per workload.
 x-gpu-basic: &gpu-basic
   driver: nvidia
@@ -17,14 +21,28 @@ x-gpu-vulkan: &gpu-vulkan
   count: all
   capabilities: [gpu, compute, graphics, utility]
 
+# The three magnitude variants share runtime user, API key, and the
+# volume-init dependency.
+x-magnitude-common: &magnitude-common
+  restart: unless-stopped
+  environment:
+    MAGNITUDE_NETWORK_KEY: *api-key
+  user: "1000:1000"
+  depends_on:
+    volume-init:
+      condition: service_completed_successfully
+
+# llama.cpp servers share one model cache, healthcheck, and device setup.
+x-llama-env: &llama-env
+  LLAMA_API_KEY: *api-key
+  HF_TOKEN: ${HF_TOKEN:-}
+
 x-llama-cpp-common: &llama-cpp-common
   restart: unless-stopped
   volumes:
     - ${LLAMA_CPP_MODEL_DIR:-./models/llama-cpp}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
     - llama-cpp-cache:/cache
-  environment:
-    LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-  healthcheck: &healthcheck
+  healthcheck:
     test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
     interval: 15s
     timeout: 5s
@@ -65,8 +83,8 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       POE_API_KEY: ${POE_API_KEY:-}
-      LITELLM_MASTER_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      LITELLM_MASTER_KEY: *api-key
+      INTERNAL_API_KEY: *api-key
     command: ["--config", "/app/config.yml", "--port", "4000"]
     extra_hosts:
       - host.docker.internal:host-gateway
@@ -107,7 +125,7 @@ services:
     volumes:
       - open-terminal-data:/home/user
     environment:
-      OPEN_TERMINAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      OPEN_TERMINAL_API_KEY: *api-key
 
   searxng-core:
     image: docker.io/searxng/searxng:${SEARXNG_VERSION:-latest}
@@ -133,6 +151,7 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
     container_name: llama-cpp
     <<: *llama-cpp-common
+    environment: *llama-env
     ports:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_PORT:-11500}:8080"
     command:
@@ -142,15 +161,16 @@ services:
       resources:
         reservations:
           devices: [*gpu-compute]
-    environment:
-      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      HF_TOKEN: ${HF_TOKEN:-}
 
   # Vulkan llama.cpp server — AMD Radeon iGPU, long context
   llama-cpp-vulkan:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
     container_name: llama-cpp-vulkan
     <<: *llama-cpp-common
+    environment:
+      <<: *llama-env
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: graphics,compute,utility
     ports:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT:-11501}:8080"
     command:
@@ -158,11 +178,6 @@ services:
       --fit-target 2892,0,0
       --models-dir /models
       --models-preset /models/models.ini
-    environment:
-      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      HF_TOKEN: ${HF_TOKEN:-}
-      NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: graphics,compute,utility
     runtime: nvidia
     deploy:
       resources:
@@ -174,17 +189,16 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
     container_name: llama-cpp-igpu
     <<: *llama-cpp-common
+    environment:
+      <<: *llama-env
+      NVIDIA_VISIBLE_DEVICES: none
+      NVIDIA_DRIVER_CAPABILITIES: none
+      GGML_VK_VISIBLE_DEVICES: "0"
     ports:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_ICPU_PORT:-11502}:8080"
     command:
       --models-dir /models
       --models-preset /models/models.ini
-    environment:
-      HF_TOKEN: ${HF_TOKEN:-}
-      LLAMA_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
-      NVIDIA_VISIBLE_DEVICES: none
-      NVIDIA_DRIVER_CAPABILITIES: none
-      GGML_VK_VISIBLE_DEVICES: "0"
 
   # Strata is behind a profile so it stays off by default.
   # Start it with: docker compose --profile strata up -d strata
@@ -203,7 +217,7 @@ services:
       PARALLEL: ${PARALLEL:-}
       VISION: ${VISION:-off}
       TUNE: ${TUNE:-skip}
-      API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      API_KEY: *api-key
       LOOP: "on"
       STRATA_SET: "idle-unload=30"
     volumes:
@@ -224,15 +238,13 @@ services:
       - magnitude-data:/data
       - magnitude-vulkan-data:/data-vulkan
       - magnitude-amd-data:/data-amd
-  
+
   magnitude:
     image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
     container_name: magnitude
-    restart: unless-stopped
+    <<: *magnitude-common
     ports:
       - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_PORT:-10100}:10100"
-    environment:
-      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-data:/data
       - ./config/magnitude.json:/data/.magnitude/config.json
@@ -241,10 +253,6 @@ services:
       resources:
         reservations:
           devices: [*gpu-basic]
-    user: "1000:1000"
-    depends_on:
-       volume-init:
-          condition: service_completed_successfully
 
   # Vulkan Magnitude — all three GPUs: RTX 3060 (CUDA) + RENOIR iGPU + RX 590 (Vulkan).
   # Needs its own /data volume (two containers on one volume: the second exits) and
@@ -268,11 +276,9 @@ services:
   magnitude-vulkan:
     image: magnitudedev/magnitude:${MAGNITUDE_VULKAN_VERSION:-latest}
     container_name: magnitude-vulkan
-    restart: unless-stopped
+    <<: *magnitude-common
     ports:
       - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_VULKAN_PORT:-10101}:10100"
-    environment:
-      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-vulkan-data:/data
       - ./config/magnitude-vulkan.json:/data/.magnitude/config.json
@@ -286,19 +292,13 @@ services:
       resources:
         reservations:
           devices: [*gpu-vulkan]
-    user: "1000:1000"
-    depends_on:
-       volume-init:
-          condition: service_completed_successfully
 
   magnitude-amd:
     image: magnitudedev/magnitude:${MAGNITUDE_AMD_VERSION:-latest}
     container_name: magnitude-amd
-    restart: unless-stopped
+    <<: *magnitude-common
     ports:
       - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_AMD_PORT:-10102}:10100"
-    environment:
-      MAGNITUDE_NETWORK_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
     volumes:
       - magnitude-amd-data:/data
       - ./config/magnitude-amd.json:/data/.magnitude/config.json
@@ -312,10 +312,6 @@ services:
       resources:
         reservations:
           devices: [*gpu-vulkan]
-    user: "1000:1000"
-    depends_on:
-       volume-init:
-          condition: service_completed_successfully
 
 volumes:
   llama-cpp-cache: {}
