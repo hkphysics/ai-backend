@@ -35,9 +35,6 @@ x-llama-cpp-common: &llama-cpp-common
     - /dev/kfd:/dev/kfd
   ulimits:
     memlock: { soft: -1, hard: -1 }
-  depends_on:
-    comfyui:
-      condition: service_healthy
 
 services:
   open-webui:
@@ -75,7 +72,7 @@ services:
       - host.docker.internal:host-gateway
 
   comfyui:
-    image: yanwk/comfyui-boot:${COMFYUI_TAG:-cu130-slim-v2}
+    image: yanwk/comfyui-boot:${COMFYUI_TAG:-cu134-slim}
     container_name: comfyui
     restart: always
     environment:

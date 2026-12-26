@@ -232,3 +232,10 @@ __marimo__/
 
 # Download logs
 wget-log
+
+# ---- Model weights & runtime artifacts (large binaries — never commit) ----
+# Covers GGUF shards, assets, and runtime junk (.lock, .locks/, .storage-probe)
+models/*
+!models/models.ini
+models-inactive/
+*.gguf
