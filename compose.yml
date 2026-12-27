@@ -214,6 +214,25 @@ services:
       - --moe-cache-mib
       - "0"
 
+  llama-cpp-amd:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    container_name: llama-cpp-amd
+    <<: *llama-cpp-common
+    environment:
+      # Keep this service off the NVIDIA runtime; Vulkan only, RX 590.
+      <<: *llama-env
+      NVIDIA_VISIBLE_DEVICES: none
+      NVIDIA_DRIVER_CAPABILITIES: none
+    ports:
+      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_AMD_PORT:-11503}:8080"
+    command:
+      - --models-dir
+      - /models
+      - --models-preset
+      - /models/models.ini
+      - --moe-cache-mib
+      - "0"
+
   # Strata is behind a profile so it stays off by default.
   # Start it with: docker compose --profile strata up -d strata
   strata:

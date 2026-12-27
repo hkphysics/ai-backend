@@ -37,11 +37,22 @@ model_list:
       supports_reasoning: true
 
   # llama.cpp (Vulkan, RX 590) — small models
-  - model_name: "llama_cpp_amd/*"
+  - model_name: "llama_cpp_igpu/*"
     litellm_params:
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp-igpu:8080/v1"
+    model_info:
+      max_tokens: 200000
+      max_context_length: 200000
+      supports_reasoning: true
+
+  # llama.cpp (Vulkan, RX 590) — small models
+  - model_name: "llama_cpp_amd/*"
+    litellm_params:
+      model: "hosted_vllm/*"
+      api_key: "os.environ/INTERNAL_API_KEY"
+      api_base: "http://llama-cpp-amd:8080/v1"
     model_info:
       max_tokens: 200000
       max_context_length: 200000
