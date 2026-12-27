@@ -1,4 +1,4 @@
-.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.% prune
+.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.% restart reboot.% reboot prune
 
 up:
 	docker compose up -d
@@ -8,6 +8,13 @@ down:
 
 logs:
 	docker compose logs -f
+
+restart:
+	docker compose restart
+
+reboot:
+	docker compose down
+	docker compose up -d
 
 stratamon:
 	docker compose exec -it strata strata monitor
@@ -36,6 +43,10 @@ down.%:
 
 restart.%:
 	docker compose restart $*
+
+reboot.%:
+	docker compose stop $*
+	docker compose up -d $*
 
 pull.%:
 	docker compose pull $*
