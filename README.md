@@ -5,15 +5,6 @@ LLMs (llama.cpp, Magnitude, optional Strata), image generation (ComfyUI), a
 LiteLLM router that unifies all backends behind one OpenAI-compatible API, plus
 Open WebUI, SearXNG search, and an optional web terminal.
 
-## Hardware
-
-The stack is tuned for three GPU cards:
-
-| Device | GPU | VRAM | Role |
-|--------|-----|------|------|
-| Vulkan0 | AMD Radeon Graphics (RADV RENOIR) | 40 GB (~21 GB free) | Large-context llama.cpp (Vulkan) |
-| Vulkan1 | NVIDIA GeForce RTX 3060 Laptop | 12 GB (~4.5 GB free) | CUDA llama.cpp, ComfyUI, Magnitude, Strata |
-| Vulkan2 | AMD Radeon RX 590 (RADV POLARIS10) | 8 GB (~8 GB free) | Small models (iGPU Vulkan) |
 
 ## Services & ports
 
