@@ -1,4 +1,4 @@
-.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.%
+.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.% prune
 
 up:
 	docker compose up -d
@@ -17,6 +17,10 @@ build:
 
 pull:
 	docker compose pull
+
+prune:
+	docker system prune -f
+	docker buildx prune -f
 
 build.%:
 	docker compose build $*
