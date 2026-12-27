@@ -19,7 +19,7 @@ x-gpu-compute: &gpu-compute
       reservations:
         devices: [{ driver: nvidia, count: all, capabilities: [gpu, compute, utility] }]
 
-x-gpu-vulkan: &gpu-vulkan
+x-gpu-multi: &gpu-multi
   deploy:
     resources:
       reservations:
@@ -172,10 +172,10 @@ services:
       - "${LLAMA_BIND:-127.0.0.1}:${LLAMA_PORT:-11500}:8080"
 
   # Vulkan llama.cpp server — AMD Radeon iGPU, long context
-  llama-vulkan:
+  llama-multi:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-vulkan
-    <<: [*llama-common, *gpu-vulkan]
+    container_name: llama-multi
+    <<: [*llama-common, *gpu-multi]
     environment:
       <<: *llama-env
       NVIDIA_VISIBLE_DEVICES: all
@@ -263,10 +263,10 @@ services:
 
   volume-init:
     image: alpine:latest
-    command: chown -R 1000:1000 /data /data-vulkan /data-amd; chmod -R a+rwx /data /data-vulkan /data-amd
+    command: chown -R 1000:1000 /data /data-multi /data-amd; chmod -R a+rwx /data /data-multi /data-amd
     volumes:
       - magnitude-data:/data
-      - magnitude-vulkan-data:/data-vulkan
+      - magnitude-multi-data:/data-multi
       - magnitude-amd-data:/data-amd
 
   magnitude:
@@ -286,8 +286,8 @@ services:
   # is injected, while /dev/dri + group_add expose the two AMD cards to RADV.
   # Custom device selection:
   #   Enumerated GPUs (dedicated VRAM) — pick by number, applies immediately:
-  #     docker exec magnitude-vulkan magnitude devices list
-  #     docker exec magnitude-vulkan magnitude devices set 1 2   (or: auto)
+  #     docker exec magnitude-multi magnitude devices list
+  #     docker exec magnitude-multi magnitude devices set 1 2   (or: auto)
   #   The shared-memory iGPU is NOT enumerated (`devices set` only accepts the
   #   listed numbers), so pin it by physical device id in the volume's
   #   /data/.magnitude/config.json -> devices.deviceIds (hand-edit; applies on
@@ -297,23 +297,23 @@ services:
   #     vulkan:00000000-0800-0000-0000-000000000000    RENOIR iGPU (Vulkan)
   #   A later `devices set` rewrites deviceIds and drops the iGPU id — re-add it
   #   and restart the container to restore all three.
-  #   Verify: docker exec magnitude-vulkan magnitude hardware
+  #   Verify: docker exec magnitude-multi magnitude hardware
   #   -> "3 of 3 GPUs active (custom)".
-  magnitude-vulkan:
+  magnitude-multi:
     image: magnitudedev/magnitude:${MAGNITUDE_VULKAN_VERSION:-latest}
-    container_name: magnitude-vulkan
-    <<: [*magnitude-common, *amd-access, *gpu-vulkan]
+    container_name: magnitude-multi
+    <<: [*magnitude-common, *amd-access, *gpu-multi]
     ports:
       - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_VULKAN_PORT:-10101}:10100"
     volumes:
-      - magnitude-vulkan-data:/data
-      - ./config/magnitude-vulkan.json:/data/.magnitude/config.json
+      - magnitude-multi-data:/data
+      - ./config/magnitude-multi.json:/data/.magnitude/config.json
       - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
 
   magnitude-amd:
     image: magnitudedev/magnitude:${MAGNITUDE_AMD_VERSION:-latest}
     container_name: magnitude-amd
-    <<: [*magnitude-common, *amd-access, *gpu-vulkan]
+    <<: [*magnitude-common, *amd-access, *gpu-multi]
     ports:
       - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_AMD_PORT:-10102}:10100"
     volumes:
@@ -328,6 +328,6 @@ volumes:
   open-webui: {}
   strata-data: {}
   magnitude-data: {}
-  magnitude-vulkan-data: {}
+  magnitude-multi-data: {}
   magnitude-amd-data: {}
   open-terminal-data: {}

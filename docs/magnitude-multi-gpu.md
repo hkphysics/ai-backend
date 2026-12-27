@@ -5,7 +5,7 @@ shared-memory integrated GPU (iGPU) that Magnitude detects but does not
 enumerate as a selectable device.
 
 Observed with Magnitude 0.3.41 (`magnitudedev/magnitude:latest`) in Docker;
-the `magnitude-vulkan` service in `compose.yaml` is the reference setup.
+the `magnitude-multi` service in `compose.yaml` is the reference setup.
 
 ## How device selection works
 
@@ -65,15 +65,15 @@ If your UI build doesn't list the iGPU, use Route A.
 
 1. Stop the service so a shutdown-time config write can't overwrite your edit:
 
-       docker compose stop magnitude-vulkan
+       docker compose stop magnitude-multi
 
 2. Copy the config out, edit it, copy it back. Add the iGPU id to
    `devices.deviceIds`, keep `"mode": "custom"`, and keep everything else in
    the file (Magnitudde preserves unknown keys, but don't drop current ones):
 
-       docker cp magnitude-vulkan:/data/.magnitude/config.json ./config.json
+       docker cp magnitude-multi:/data/.magnitude/config.json ./config.json
        # edit ./config.json
-       docker cp ./config.json magnitude-vulkan:/data/.magnitude/config.json
+       docker cp ./config.json magnitude-multi:/data/.magnitude/config.json
 
    Resulting `devices` section:
 
@@ -88,8 +88,8 @@ If your UI build doesn't list the iGPU, use Route A.
 
 3. Start and verify — hand edits apply on next start:
 
-       docker compose start magnitude-vulkan
-       docker exec magnitude-vulkan magnitude hardware
+       docker compose start magnitude-multi
+       docker exec magnitude-multi magnitude hardware
 
    Expect `N of N GPUs active (custom)` with every GPU line `in use`, and
    `magnitude devices list` showing the enumerated GPUs `Active`.

@@ -33,7 +33,7 @@ model_list:
   - model_name: "llama_multi/*"
     litellm_params:
       <<: *llama_params
-      api_base: "http://llama-vulkan:8080/v1"
+      api_base: "http://llama-multi:8080/v1"
     model_info:
       <<: *llama_info
       max_tokens: 65535
@@ -81,7 +81,7 @@ model_list:
   - model_name: "magnitude_vulkan/*"
     litellm_params:
       <<: *magnitude_params
-      api_base: "http://magnitude-vulkan:10100/inference/v1"
+      api_base: "http://magnitude-multi:10100/inference/v1"
     model_info: *magnitude_info
 
   # Magnitude inference engine (IGPU — only IGPU)

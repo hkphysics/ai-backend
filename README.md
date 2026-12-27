@@ -13,10 +13,10 @@ Open WebUI, SearXNG search, and an optional web terminal.
 | open-webui | `3000` | Chat UI (point it at LiteLLM) |
 | litellm | `4000` | OpenAI-compatible router in front of all backends |
 | magnitude | `10100` | Magnitude inference engine (CUDA, RTX 3060) |
-| magnitude-vulkan | `10101` | Magnitude inference engine (CUDA + Vulkan, multi-GPU) |
+| magnitude-multi | `10101` | Magnitude inference engine (CUDA + Vulkan, multi-GPU) |
 | magnitude-amd | `10102` | Magnitude inference engine (RX 590 only) |
 | llama | `11500` | CUDA llama.cpp server (big MoE models) |
-| llama-vulkan | `11501` | Vulkan llama.cpp server (Renoir iGPU, long context) |
+| llama-multi | `11501` | Vulkan llama.cpp server (Renoir iGPU, long context) |
 | llama-igpu | `11502` | Vulkan llama.cpp server (RX 590, small models) |
 | llama-amd | `11503` | Vulkan llama.cpp server (RX 590) |
 | strata | `11600` | Strata inference engine (optional — behind the `strata` profile) |
