@@ -206,6 +206,13 @@ services:
       GGML_VK_VISIBLE_DEVICES: "0"
     ports:
       - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_ICPU_PORT:-11502}:8080"
+    command:
+      - --models-dir
+      - /models
+      - --models-preset
+      - /models/models.ini
+      - --moe-cache-mib
+      - "0"
 
   # Strata is behind a profile so it stays off by default.
   # Start it with: docker compose --profile strata up -d strata
