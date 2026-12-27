@@ -1,5 +1,9 @@
 # LiteLLM router — unifies all local backends behind one OpenAI-compatible API.
 # Backends are referenced by Docker service name; keys come from .env.
+# Shared params are factored into YAML anchors (&name) and merged back with
+# `<<:`; each entry overrides only what differs (api_base / context size).
+# Note: anchors are defined on the first entry of each family, so keep those
+# entries (or move the anchors) if you ever comment/remove a family head.
 
 model_list:
   # ---- Cloud fallbacks (optional) ----
@@ -14,13 +18,13 @@ model_list:
       api_key: "os.environ/OPENROUTER_API_KEY"
       api_base: "https://openrouter.ai/api/v1"
 
-  # llama.cpp (CUDA) — large MoE models
+  # llama.cpp family (CUDA) — large MoE models; anchor source for the family
   - model_name: "llama_cpp/*"
-    litellm_params:
+    litellm_params: &llama_params
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://llama-cpp:8080/v1"
-    model_info:
+    model_info: &llama_info
       max_tokens: 200000
       max_context_length: 200000
       supports_reasoning: true
@@ -28,35 +32,26 @@ model_list:
   # llama.cpp (Vulkan, AMD Radeon) — long context
   - model_name: "llama_cpp_multi/*"
     litellm_params:
-      model: "hosted_vllm/*"
-      api_key: "os.environ/INTERNAL_API_KEY"
+      <<: *llama_params
       api_base: "http://llama-cpp-vulkan:8080/v1"
     model_info:
+      <<: *llama_info
       max_tokens: 65535
       max_context_length: 65535
-      supports_reasoning: true
 
   # llama.cpp (Vulkan, RX 590) — small models
   - model_name: "llama_cpp_igpu/*"
     litellm_params:
-      model: "hosted_vllm/*"
-      api_key: "os.environ/INTERNAL_API_KEY"
+      <<: *llama_params
       api_base: "http://llama-cpp-igpu:8080/v1"
-    model_info:
-      max_tokens: 200000
-      max_context_length: 200000
-      supports_reasoning: true
+    model_info: *llama_info
 
   # llama.cpp (Vulkan, RX 590) — small models
   - model_name: "llama_cpp_amd/*"
     litellm_params:
-      model: "hosted_vllm/*"
-      api_key: "os.environ/INTERNAL_API_KEY"
+      <<: *llama_params
       api_base: "http://llama-cpp-amd:8080/v1"
-    model_info:
-      max_tokens: 200000
-      max_context_length: 200000
-      supports_reasoning: true
+    model_info: *llama_info
 
   # Strata inference engine
 #  - model_name: "strata/*"
@@ -72,42 +67,36 @@ model_list:
 #      max_context_length: 200000
 #      supports_reasoning: true
 
-  # Magnitude inference engine
+  # Magnitude family — anchor source for the family
   - model_name: "magnitude/*"
-    litellm_params:
+    litellm_params: &magnitude_params
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
       api_base: "http://magnitude:10100/inference/v1"
-    model_info:
+    model_info: &magnitude_info
       max_tokens: 200000
       max_context_length: 200000
 
   # Magnitude inference engine (Vulkan — all three GPUs)
   - model_name: "magnitude_vulkan/*"
     litellm_params:
-      model: "hosted_vllm/*"
-      api_key: "os.environ/INTERNAL_API_KEY"
+      <<: *magnitude_params
       api_base: "http://magnitude-vulkan:10100/inference/v1"
-    model_info:
-      max_tokens: 200000
-      max_context_length: 200000
+    model_info: *magnitude_info
 
-  # Magnitude inference engine (IGPU —only IGPU)
+  # Magnitude inference engine (IGPU — only IGPU)
   - model_name: "magnitude_amd/*"
     litellm_params:
-      model: "hosted_vllm/*"
-      api_key: "os.environ/INTERNAL_API_KEY"
+      <<: *magnitude_params
       api_base: "http://magnitude-amd:10100/inference/v1"
-    model_info:
-      max_tokens: 200000
-      max_context_length: 200000
+    model_info: *magnitude_info
 
 litellm_settings:
   check_provider_endpoint: true
   cancel_on_disconnect: true
   stream_timeout: 1800
-  request_timeout: 6000
-  timeout: 6000
+  request_timeout: &request_timeout 6000
+  timeout: *request_timeout
 
 router_settings:
-  timeout: 6000
+  timeout: *request_timeout
