@@ -53,7 +53,7 @@ x-llama-env: &llama-env
   LLAMA_API_KEY: *api-key
   HF_TOKEN: ${HF_TOKEN:-}
 
-x-llama-cpp-common: &llama-cpp-common
+x-llama-common: &llama-common
   restart: unless-stopped
   command:
     - --models-dir
@@ -61,8 +61,8 @@ x-llama-cpp-common: &llama-cpp-common
     - --models-preset
     - /models/models.ini
   volumes:
-    - ${LLAMA_CPP_MODEL_DIR:-./models/llama-cpp}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
-    - llama-cpp-cache:/cache
+    - ${LLAMA_MODEL_DIR:-./models/llama}:${LLAMA_MOUNT_DIR:-/models}:ro
+    - llama-cache:/cache
   healthcheck:
     test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
     interval: 15s
@@ -163,25 +163,25 @@ services:
       - valkey-data:/data
 
   # CUDA llama.cpp server — large MoE models (Qwen4-35B-A3B etc.)
-  llama-cpp:
+  llama:
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
-    container_name: llama-cpp
-    <<: [*llama-cpp-common, *gpu-compute]
+    container_name: llama
+    <<: [*llama-common, *gpu-compute]
     environment: *llama-env
     ports:
-      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_PORT:-11500}:8080"
+      - "${LLAMA_BIND:-127.0.0.1}:${LLAMA_PORT:-11500}:8080"
 
   # Vulkan llama.cpp server — AMD Radeon iGPU, long context
-  llama-cpp-vulkan:
+  llama-vulkan:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-cpp-vulkan
-    <<: [*llama-cpp-common, *gpu-vulkan]
+    container_name: llama-vulkan
+    <<: [*llama-common, *gpu-vulkan]
     environment:
       <<: *llama-env
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: graphics,compute,utility
     ports:
-      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_VULKAN_PORT:-11501}:8080"
+      - "${LLAMA_BIND:-127.0.0.1}:${LLAMA_VULKAN_PORT:-11501}:8080"
     command:
       - --fit
       - "on"
@@ -194,10 +194,10 @@ services:
     runtime: nvidia
 
   # Vulkan llama.cpp server — RX 590 iGPU, small models only
-  llama-cpp-igpu:
+  llama-igpu:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-cpp-igpu
-    <<: *llama-cpp-common
+    container_name: llama-igpu
+    <<: *llama-common
     environment:
       # Keep this service off the NVIDIA runtime; Vulkan only, RX 590.
       <<: *llama-env
@@ -205,7 +205,7 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: none
       GGML_VK_VISIBLE_DEVICES: "0"
     ports:
-      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_ICPU_PORT:-11502}:8080"
+      - "${LLAMA_BIND:-127.0.0.1}:${LLAMA_IGPU_PORT:-11502}:8080"
     command:
       - --models-dir
       - /models
@@ -214,17 +214,17 @@ services:
       - --moe-cache-mib
       - "0"
 
-  llama-cpp-amd:
+  llama-amd:
     image: ghcr.io/ggml-org/llama.cpp:server-vulkan
-    container_name: llama-cpp-amd
-    <<: *llama-cpp-common
+    container_name: llama-amd
+    <<: *llama-common
     environment:
       # Keep this service off the NVIDIA runtime; Vulkan only, RX 590.
       <<: *llama-env
       NVIDIA_VISIBLE_DEVICES: none
       NVIDIA_DRIVER_CAPABILITIES: none
     ports:
-      - "${LLAMA_CPP_BIND:-127.0.0.1}:${LLAMA_CPP_AMD_PORT:-11503}:8080"
+      - "${LLAMA_BIND:-127.0.0.1}:${LLAMA_AMD_PORT:-11503}:8080"
     command:
       - --models-dir
       - /models
@@ -255,7 +255,7 @@ services:
       STRATA_SET: "idle-unload=30"
     volumes:
       - strata-data:/data
-      - ${LLAMA_CPP_MODEL_DIR:-./models}:${LLAMA_CPP_MOUNT_DIR:-/models}:ro
+      - ${LLAMA_MODEL_DIR:-./models}:${LLAMA_MOUNT_DIR:-/models}:ro
     <<: *gpu-basic
     ulimits:
       memlock: { soft: -1, hard: -1 }
@@ -322,7 +322,7 @@ services:
       - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
 
 volumes:
-  llama-cpp-cache: {}
+  llama-cache: {}
   core-data: {}
   valkey-data: {}
   open-webui: {}

@@ -19,38 +19,38 @@ model_list:
       api_base: "https://openrouter.ai/api/v1"
 
   # llama.cpp family (CUDA) — large MoE models; anchor source for the family
-  - model_name: "llama_cpp/*"
+  - model_name: "llama/*"
     litellm_params: &llama_params
       model: "hosted_vllm/*"
       api_key: "os.environ/INTERNAL_API_KEY"
-      api_base: "http://llama-cpp:8080/v1"
+      api_base: "http://llama:8080/v1"
     model_info: &llama_info
       max_tokens: 200000
       max_context_length: 200000
       supports_reasoning: true
 
   # llama.cpp (Vulkan, AMD Radeon) — long context
-  - model_name: "llama_cpp_multi/*"
+  - model_name: "llama_multi/*"
     litellm_params:
       <<: *llama_params
-      api_base: "http://llama-cpp-vulkan:8080/v1"
+      api_base: "http://llama-vulkan:8080/v1"
     model_info:
       <<: *llama_info
       max_tokens: 65535
       max_context_length: 65535
 
   # llama.cpp (Vulkan, RX 590) — small models
-  - model_name: "llama_cpp_igpu/*"
+  - model_name: "llama_igpu/*"
     litellm_params:
       <<: *llama_params
-      api_base: "http://llama-cpp-igpu:8080/v1"
+      api_base: "http://llama-igpu:8080/v1"
     model_info: *llama_info
 
   # llama.cpp (Vulkan, RX 590) — small models
-  - model_name: "llama_cpp_amd/*"
+  - model_name: "llama_amd/*"
     litellm_params:
       <<: *llama_params
-      api_base: "http://llama-cpp-amd:8080/v1"
+      api_base: "http://llama-amd:8080/v1"
     model_info: *llama_info
 
   # Strata inference engine

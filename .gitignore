@@ -236,5 +236,7 @@ wget-log
 # ---- Model weights & runtime artifacts (large binaries — never commit) ----
 # Covers GGUF shards, assets, and runtime junk (.lock, .locks/, .storage-probe)
 models/*
-!models/llama-cpp/models.ini
+!models/llama/
+models/llama/*
+!models/llama/models.ini
 *.gguf
