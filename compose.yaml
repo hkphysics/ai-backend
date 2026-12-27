@@ -113,7 +113,7 @@ services:
     container_name: comfyui
     restart: always
     environment:
-      CLI_ARGS: "--listen 0.0.0.0 --port 8188 --disable-auto-launch --lowvram"
+      CLI_ARGS: "--listen 0.0.0.0 --port 8188 --disable-auto-launch --lowvram --vram-headroom ${COMFYUI_VRAM_HEADROOM:-9}"
     volumes:
       - ../ComfyUI/.cache:/root/.cache
       - ../ComfyUI/.config:/root/.config
