@@ -77,6 +77,12 @@ model_list:
       max_tokens: 200000
       max_context_length: 200000
 
+  - model_name: "magnitude_reserve/*"
+    litellm_params:
+      <<: *magnitude_params
+      api_base: "http://magnitude-reserve:10100/inference/v1"
+    model_info: *magnitude_info
+
   # Magnitude inference engine (Vulkan — all three GPUs)
   - model_name: "magnitude_vulkan/*"
     litellm_params:
