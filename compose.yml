@@ -83,7 +83,7 @@ services:
     volumes:
       - open-webui:/app/backend/data
     depends_on:
-      - litellm
+      - llama-swap
     ports:
       - "${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
@@ -92,21 +92,24 @@ services:
       AIOHTTP_CLIENT_TIMEOUT: 3600
     <<: *host-gateway
 
-  litellm:
-    image: ghcr.io/berriai/litellm:main-stable
-    container_name: litellm
+  # llama-swap — OpenAI-compatible router in front of every inference
+  # backend. Replaces LiteLLM; peers, model discovery, and API keys live
+  # in config/llama-swap.yaml. Host port 4000 is kept so existing clients
+  # keep working. Router-only image (no local inference backends); switch
+  # to ghcr.io/mostlygeek/llama-swap:unified-cuda13 if llama-swap should
+  # ever host models itself.
+  llama-swap:
+    image: ghcr.io/mostlygeek/llama-swap:${LLAMA_SWAP_TAG:-cpu}
+    container_name: llama-swap
     restart: unless-stopped
     ports:
-      - "4000:4000"
+      - "${LLAMA_SWAP_BIND:-0.0.0.0}:${LLAMA_SWAP_PORT:-4000}:8080"
     volumes:
-      - ./config/litellm_config.yml:/app/config.yml:ro
+      # The cpu image's entrypoint hardcodes -config /app/config.yaml;
+      # mount our config over the bundled demo one.
+      - ./config/llama-swap.yaml:/app/config.yaml:ro
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      POE_API_KEY: ${POE_API_KEY:-}
-      LITELLM_MASTER_KEY: *api-key
       INTERNAL_API_KEY: *api-key
-    command: ["--config", "/app/config.yml", "--port", "4000"]
-    <<: *host-gateway
 
   comfyui:
     image: yanwk/comfyui-boot:${COMFYUI_TAG:-cu134-slim}

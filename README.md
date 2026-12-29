@@ -2,7 +2,7 @@
 
 A self-hosted AI inference backend for a multi-GPU workstation. It serves local
 LLMs (llama.cpp, Magnitude, optional Strata), image generation (ComfyUI), a
-LiteLLM router that unifies all backends behind one OpenAI-compatible API, plus
+llama-swap router that unifies all backends behind one OpenAI-compatible API, plus
 Open WebUI, SearXNG search, and an optional web terminal.
 
 
@@ -10,8 +10,8 @@ Open WebUI, SearXNG search, and an optional web terminal.
 
 | Service | Port | Purpose |
 |---------|------|---------|
-| open-webui | `3000` | Chat UI (point it at LiteLLM) |
-| litellm | `4000` | OpenAI-compatible router in front of all backends |
+| open-webui | `3000` | Chat UI (point it at llama-swap) |
+| llama-swap | `4000` | OpenAI-compatible router in front of all backends (peers in `config/llama-swap.yaml`) |
 | magnitude | `10100` | Magnitude inference engine (CUDA, RTX 3060) |
 | magnitude-multi | `10101` | Magnitude inference engine (CUDA + Vulkan, multi-GPU) |
 | magnitude-amd | `10102` | Magnitude inference engine (RX 590 only) |
@@ -26,7 +26,7 @@ Open WebUI, SearXNG search, and an optional web terminal.
 | searxng-valkey | — | Valkey cache for SearXNG (internal only) |
 
 All backend ports bind to `127.0.0.1` by default (see `LLAMA_BIND`,
-`MAGNITUDE_BIND`, `STRATA_BIND` in `.env`). LiteLLM reaches them over the
+`MAGNITUDE_BIND`, `STRATA_BIND` in `.env`). llama-swap reaches them over the
 Docker network, so the published ports are only needed for direct access from
 the host.
 
@@ -53,7 +53,7 @@ make logs
 ```
 
 Open WebUI at `http://localhost:3000`. In **Admin Settings → Connections**, add
-an OpenAI-compatible server pointing at `http://litellm:4000/v1` with your
+an OpenAI-compatible server pointing at `http://llama-swap:8080/v1` with your
 `INTERNAL_API_KEY` as the API key.
 
 ## Commands
@@ -68,7 +68,7 @@ The project ships a `Makefile` that wraps common Docker Compose operations:
 | `make pull` | Pull images for all services |
 | `make stratamon` | Open an interactive Strata monitor inside the strata container |
 
-Per-service variants exist for every target: `make up.litellm`,
+Per-service variants exist for every target: `make up.llama-swap`,
 `make logs.llama`, `make restart.comfyui`, `make down.searxng-core`, ...
 You can always fall back to raw `docker compose` commands if you need finer
 control.
@@ -78,7 +78,8 @@ control.
 GGUF files live in `./models/llama` (mounted read-only into the llama.cpp
 servers; Strata mounts the same tree). Each model needs a section in
 `models/llama/models.ini`; the section name is what clients request via
-LiteLLM (`llama/<name>`, `llama_multi/<name>`, etc.).
+llama-swap (`llama/<name>`, `llama_multi/<name>`, etc. — peer names match
+the old LiteLLM family names).
 
 - **MoE models** (e.g. Qwen4-35B-A3B): use `cpu-moe = true` with
   `moe-cache-mib` to keep hot experts on GPU — needs ~26 GB+ free system RAM.
@@ -99,7 +100,7 @@ magnitude containers via `MAGNITUDE_CPP_MODEL_DIR`).
 | `compose.yaml` | The single source of truth for all services |
 | `.env` | Secrets and host-specific overrides (never commit) |
 | `env.example` | Template for `.env` with all supported variables |
-| `config/litellm_config.yml` | Router model list; backends referenced by service name |
+| `config/llama-swap.yaml` | Router peers, model discovery, and API keys; backends referenced by service name |
 | `config/searxng-settings.yml` | SearXNG search engine settings |
 | `config/magnitude*.json` | Magnitude GPU/device configs (one per container) |
 | `models/llama/models.ini` | llama.cpp model presets |
@@ -109,11 +110,10 @@ magnitude containers via `MAGNITUDE_CPP_MODEL_DIR`).
 
 See `env.example` for the full list. The important ones:
 
-- `INTERNAL_API_KEY` — shared secret used by LiteLLM, llama.cpp servers,
+- `INTERNAL_API_KEY` — shared secret used by llama-swap, llama.cpp servers,
   Magnitude, Strata, and open-terminal. Set a single strong value.
 - `HF_TOKEN` — Hugging Face token, used by the llama.cpp servers to fetch
   models.
-- `OPENROUTER_API_KEY`, `POE_API_KEY` — cloud fallbacks routed through LiteLLM
 - `LLAMA_BIND`, `MAGNITUDE_BIND`, `STRATA_BIND` — host bind address for
   the published backend ports (default `127.0.0.1`).
 

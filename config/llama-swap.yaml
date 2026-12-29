@@ -1,0 +1,66 @@
+# llama-swap router config — replaces config/litellm_config.yml.
+#
+# Every inference backend runs as its own compose service; llama-swap
+# exposes each one as a "peer" and discovers its models from the peer's
+# GET /v1/models (catalog refreshes every 120s by default). Peer models
+# are addressed as <peer>/<model-id>, e.g.:
+#   magnitude/local:qwen4-35b-a3b-nvfp4:...
+#   llama/Huihui-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS
+#
+# Magnitude serves its OpenAI-compatible API under /inference/v1, so its
+# peer proxies carry the /inference path prefix; llama-swap joins the
+# prefix with the request path when forwarding.
+#
+# All backends and llama-swap itself authenticate with INTERNAL_API_KEY
+# (the same key the old LiteLLM router used).
+#
+# responseHeader timeouts are raised from the 60s default: a cold model
+# load (tens of GB from disk) can take minutes before the first byte.
+
+apiKeys:
+  - "${env.INTERNAL_API_KEY}"
+
+peers:
+  # ---- llama.cpp servers (OpenAI API on :8080) ----
+  llama:                       # CUDA — large MoE models
+    proxy: http://llama:8080
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  llama_multi:                 # Vulkan — AMD Radeon iGPU, long context
+    proxy: http://llama-multi:8080
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  llama_igpu:                  # Vulkan — RX 590, small models
+    proxy: http://llama-igpu:8080
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  llama_amd:                   # Vulkan — RX 590
+    proxy: http://llama-amd:8080
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+
+  # ---- Magnitude engines (OpenAI API under /inference/v1) ----
+  magnitude:                   # CUDA — RTX 3060
+    proxy: http://magnitude:10100/inference
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  magnitude_reserve:           # CUDA — RTX 3060 (image-gen VRAM reserve)
+    proxy: http://magnitude-reserve:10100/inference
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  magnitude_vulkan:            # CUDA + Vulkan — all three GPUs
+    proxy: http://magnitude-multi:10100/inference
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
+  magnitude_amd:               # RX 590 only
+    proxy: http://magnitude-amd:10100/inference
+    apiKey: "${env.INTERNAL_API_KEY}"
+    timeouts:
+      responseHeader: 600
