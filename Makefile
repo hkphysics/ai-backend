@@ -1,4 +1,4 @@
-.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.% restart reboot.% reboot prune
+.PHONY: up down logs stratamon build.% logs.% up.% down.% restart.% restart reboot.% reboot prune images-on images-off
 
 up:
 	docker compose up -d
@@ -50,3 +50,21 @@ reboot.%:
 
 pull.%:
 	docker compose pull $*
+
+# Image-generation toggle. ComfyUI runs only under the "images" compose
+# profile; with it off the RTX 3060 gives its full VRAM to inference.
+# images-on also activates the llama-swap "images-on" profile, which pins
+# interactive-coding to the VRAM-reserved Magnitude peer.
+images-on:
+	@set -a; . ./.env; set +a; \
+	docker compose up -d comfyui && \
+	curl -sf -X PUT http://localhost:$${LLAMA_SWAP_PORT:-4000}/api/profiles/active \
+		-H "Authorization: Bearer $${INTERNAL_API_KEY}" \
+		-d '{"name":"images-on"}'
+
+images-off:
+	@set -a; . ./.env; set +a; \
+	docker compose stop comfyui && \
+	curl -sf -X PUT http://localhost:$${LLAMA_SWAP_PORT:-4000}/api/profiles/active \
+		-H "Authorization: Bearer $${INTERNAL_API_KEY}" \
+		-d '{"name":null}'

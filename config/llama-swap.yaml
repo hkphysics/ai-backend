@@ -20,6 +20,46 @@
 apiKeys:
   - "${env.INTERNAL_API_KEY}"
 
+# ---- Job queues -----------------------------------------------------------
+# Virtual model IDs clients request instead of concrete peer models. All
+# client instances (home/work/school) point only at this router and pick a
+# queue; llama-swap resolves the concrete backend per request.
+#
+# Targets are peer-qualified model IDs from the live catalogs (GET /v1/models).
+# The hash suffix on magnitude models is its model version: re-importing a
+# model changes it, so re-check the catalog after any model update.
+
+selectors:
+  # v286 note: warm/fit strategies require local models; peer models are
+  # only valid as spillover (or pin) targets. Interactive coding is
+  # effectively single-job, so spillover: 1 keeps it on the full-VRAM
+  # magnitude peer and spills to the reserve peer only when busy.
+  interactive-coding:
+    strategy: pin
+    targets:
+      - "magnitude/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+    name: "Interactive coding"
+    description: "RTX 3060; full-VRAM magnitude peer first, reserve peer on spill"
+
+  background-coding:
+    strategy: pin
+    targets:
+      - "magnitude_amd/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+    name: "Background coding"
+    description: "AMD/iGPU backends; keeps background work off the RTX 3060"
+
+# ---- Image-generation switch -----------------------------------------------
+# Active while ComfyUI is running (make images-on): pins interactive coding
+# to the VRAM-reserved Magnitude peer so the RTX 3060 keeps the headroom
+# ComfyUI needs. make images-off deactivates the profile and stops ComfyUI;
+# the interactive-coding selector then uses the full-VRAM magnitude peer.
+
+profiles:
+  images-on:
+    description: "ComfyUI running; reserve RTX 3060 VRAM for image generation"
+    pins:
+      interactive-coding: "magnitude_reserve/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+
 peers:
   # ---- llama.cpp servers (OpenAI API on :8080) ----
   llama:                       # CUDA — large MoE models

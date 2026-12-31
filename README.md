@@ -73,6 +73,29 @@ Per-service variants exist for every target: `make up.llama-swap`,
 You can always fall back to raw `docker compose` commands if you need finer
 control.
 
+### Image-generation toggle
+
+ComfyUI shares the RTX 3060 with the inference backends, so it is opt-in.
+The `images-on` and `images-off` targets switch between two VRAM modes:
+
+- **`make images-on`** starts ComfyUI on port `8188` and activates the
+  llama-swap `images-on` profile. That profile pins the `interactive-coding`
+  selector to the `magnitude_reserve` peer, keeping interactive coding on the
+  VRAM-reserved Magnitude container while image generation runs.
+- **`make images-off`** stops ComfyUI and deactivates that llama-swap profile.
+  The `interactive-coding` selector then uses its normal spillover order:
+  `magnitude` first, and `magnitude_reserve` only when the first peer is busy.
+
+ComfyUI belongs to the `images` compose profile, so a plain `make up` does not
+start it by itself. It runs with `--lowvram` and
+`COMFYUI_VRAM_HEADROOM` (9 GB by default), which reserves GPU memory for other
+applications. The `magnitude-reserve` service always runs and reserves 3 GB of
+RTX 3060 VRAM; see `config/magnitude-reserve.json`.
+
+Both targets source `.env`, use `LLAMA_SWAP_PORT` (default `4000`), and
+authenticate to the router with `INTERNAL_API_KEY`. Use the `interactive-coding`
+virtual model in clients to get this routing behavior.
+
 ## Models
 
 GGUF files live in `./models/llama` (mounted read-only into the llama.cpp
