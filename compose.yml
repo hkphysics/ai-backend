@@ -305,11 +305,11 @@ services:
   #   Verify: docker exec magnitude-multi magnitude hardware
   #   -> "3 of 3 GPUs active (custom)".
   magnitude-multi:
-    image: magnitudedev/magnitude:${MAGNITUDE_VULKAN_VERSION:-latest}
+    image: magnitudedev/magnitude:${MAGNITUDE_MULTI_VERSION:-latest}
     container_name: magnitude-multi
     <<: [*magnitude-common, *amd-access, *gpu-multi]
     ports:
-      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_VULKAN_PORT:-10101}:10100"
+      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_MULTI_PORT:-10101}:10100"
     volumes:
       - magnitude-multi-data:/data
       - ./config/magnitude-multi.json:/data/.magnitude/config.json

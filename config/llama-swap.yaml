@@ -54,7 +54,7 @@ peers:
     apiKey: "${env.INTERNAL_API_KEY}"
     timeouts:
       responseHeader: 600
-  magnitude_vulkan:            # CUDA + Vulkan — all three GPUs
+  magnitude_multi:             # CUDA + Vulkan — all three GPUs
     proxy: http://magnitude-multi:10100/inference
     apiKey: "${env.INTERNAL_API_KEY}"
     timeouts:
