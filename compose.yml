@@ -291,7 +291,7 @@ services:
   # is injected, while /dev/dri + group_add expose the two AMD cards to RADV.
   # Custom device selection:
   #   Enumerated GPUs (dedicated VRAM) — pick by number, applies immediately:
-  #     docker exec magnitude-multi magnitude devices list
+  #     0;276;0c11;rgb:ffff/ffff/ffffdocker exec magnitude-multi magnitude devices list
   #     docker exec magnitude-multi magnitude devices set 1 2   (or: auto)
   #   The shared-memory iGPU is NOT enumerated (`devices set` only accepts the
   #   listed numbers), so pin it by physical device id in the volume's
