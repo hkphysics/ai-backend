@@ -20,6 +20,13 @@
 apiKeys:
   - "${env.INTERNAL_API_KEY}"
 
+# Shared peer settings. Every peer uses the same internal API key and a
+# generous response-header timeout for cold model loads.
+x-peer-defaults: &peer-defaults
+  apiKey: "${env.INTERNAL_API_KEY}"
+  timeouts:
+    responseHeader: 600
+
 # ---- Job queues -----------------------------------------------------------
 # Virtual model IDs clients request instead of concrete peer models. All
 # client instances (home/work/school) point only at this router and pick a
@@ -30,21 +37,26 @@ apiKeys:
 # model changes it, so re-check the catalog after any model update.
 
 selectors:
-  # v286 note: warm/fit strategies require local models; peer models are
-  # only valid as spillover (or pin) targets. Interactive coding is
-  # effectively single-job, so spillover: 1 keeps it on the full-VRAM
-  # magnitude peer and spills to the reserve peer only when busy.
+  # Interactive coding prefers the RTX 3060 Magnitude peer and spills to
+  # AMD/iGPU. The images-on profile overrides this with the reserve peer.
   interactive-coding:
-    strategy: pin
+    strategy: spillover
+    settings:
+      spillover: 1
     targets:
       - "magnitude/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+      - "magnitude_amd/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+      - "magnitude_igpu/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
     name: "Interactive coding"
-    description: "RTX 3060; full-VRAM magnitude peer first, reserve peer on spill"
+    description: "RTX 3060 Magnitude first; AMD/iGPU on spill; images-on uses reserve peer"
 
   background-coding:
-    strategy: pin
+    strategy: spillover
+    settings:
+      spillover: 1
     targets:
       - "magnitude_amd/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+      - "magnitude_igpu/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
     name: "Background coding"
     description: "AMD/iGPU backends; keeps background work off the RTX 3060"
 
@@ -61,46 +73,33 @@ profiles:
       interactive-coding: "magnitude_reserve/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
 
 peers:
-  # ---- llama.cpp servers (OpenAI API on :8080) ----
+  # llama.cpp servers (OpenAI API on :8080)
   llama:                       # CUDA — large MoE models
+    <<: *peer-defaults
     proxy: http://llama:8080
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   llama_multi:                 # Vulkan — AMD Radeon iGPU, long context
+    <<: *peer-defaults
     proxy: http://llama-multi:8080
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   llama_igpu:                  # Vulkan — RX 590, small models
+    <<: *peer-defaults
     proxy: http://llama-igpu:8080
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   llama_amd:                   # Vulkan — RX 590
+    <<: *peer-defaults
     proxy: http://llama-amd:8080
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
 
-  # ---- Magnitude engines (OpenAI API under /inference/v1) ----
+  # Magnitude engines (OpenAI API under /inference/v1)
   magnitude:                   # CUDA — RTX 3060
+    <<: *peer-defaults
     proxy: http://magnitude:10100/inference
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   magnitude_reserve:           # CUDA — RTX 3060 (image-gen VRAM reserve)
+    <<: *peer-defaults
     proxy: http://magnitude-reserve:10100/inference
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   magnitude_multi:             # CUDA + Vulkan — all three GPUs
+    <<: *peer-defaults
     proxy: http://magnitude-multi:10100/inference
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
   magnitude_amd:               # RX 590 only
+    <<: *peer-defaults
     proxy: http://magnitude-amd:10100/inference
-    apiKey: "${env.INTERNAL_API_KEY}"
-    timeouts:
-      responseHeader: 600
+  magnitude_igpu:              # GPU only
+    <<: *peer-defaults
+    proxy: http://magnitude-igpu:10100/inference

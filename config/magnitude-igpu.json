@@ -1,0 +1,19 @@
+{
+  "devices": {
+    "mode": "custom",
+    "deviceIds": [
+      "vulkan:00000000-0800-0000-0000-000000000000"
+    ]
+  },
+  "modelIdleTimeoutMinutes": 3,
+  "models": {
+    "locations": {},
+    "paths": [
+      "/models"
+    ],
+    "added": {},
+    "hidden": [],
+    "drafters": {},
+    "contexts": {}
+  }
+}

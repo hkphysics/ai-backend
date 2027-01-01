@@ -56,15 +56,15 @@ pull.%:
 # images-on also activates the llama-swap "images-on" profile, which pins
 # interactive-coding to the VRAM-reserved Magnitude peer.
 images-on:
-	@set -a; . ./.env; set +a; \
-	docker compose up -d comfyui && \
-	curl -sf -X PUT http://localhost:$${LLAMA_SWAP_PORT:-4000}/api/profiles/active \
-		-H "Authorization: Bearer $${INTERNAL_API_KEY}" \
-		-d '{"name":"images-on"}'
+	@docker compose --profile images up -d comfyui && \
+	docker compose exec -T llama-swap sh -c \
+		'curl -sf -X PUT http://localhost:8080/api/profiles/active \
+		 -H "Authorization: Bearer $$INTERNAL_API_KEY" \
+		 -d "{\"name\":\"images-on\"}"'
 
 images-off:
-	@set -a; . ./.env; set +a; \
-	docker compose stop comfyui && \
-	curl -sf -X PUT http://localhost:$${LLAMA_SWAP_PORT:-4000}/api/profiles/active \
-		-H "Authorization: Bearer $${INTERNAL_API_KEY}" \
-		-d '{"name":null}'
+	@docker compose --profile images stop comfyui && \
+	docker compose exec -T llama-swap sh -c \
+		'curl -sf -X PUT http://localhost:8080/api/profiles/active \
+		 -H "Authorization: Bearer $$INTERNAL_API_KEY" \
+		 -d "{\"name\":null}"'

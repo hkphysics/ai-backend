@@ -329,6 +329,17 @@ services:
       - ./config/magnitude-amd.json:/data/.magnitude/config.json
       - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
 
+  magnitude-igpu:
+    image: magnitudedev/magnitude:${MAGNITUDE_IGPU_VERSION:-latest}
+    container_name: magnitude-igpu
+    <<: [*magnitude-common, *amd-access, *gpu-multi]
+    ports:
+      - "${MAGNITUDE_BIND:-127.0.0.1}:${MAGNITUDE_IGPU_PORT:-10104}:10100"
+    volumes:
+      - magnitude-igpu-data:/data
+      - ./config/magnitude-igpu.json:/data/.magnitude/config.json
+      - ${MAGNITUDE_CPP_MODEL_DIR:-./models/magnitude}:/models
+
 # Reserve space for image generation
   magnitude-reserve:
     image: magnitudedev/magnitude:${MAGNITUDE_VERSION:-latest}
@@ -351,4 +362,5 @@ volumes:
   magnitude-multi-data: {}
   magnitude-reserve-data: {}
   magnitude-amd-data: {}
+  magnitude-igpu-data: {}
   open-terminal-data: {}
