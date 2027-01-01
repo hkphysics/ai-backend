@@ -55,8 +55,8 @@ selectors:
     settings:
       spillover: 1
     targets:
-      - "magnitude_amd/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
-      - "magnitude_igpu/local:agnes-3.1-flash-iq4_xs:5459bda93c17"
+      - "llama_amd/Agnes-3.1-Flash-GGUF"
+      - "llama_igpu/Agnes-3.1-Flash-GGUF"
     name: "Background coding"
     description: "AMD/iGPU backends; keeps background work off the RTX 3060"
 
